@@ -1,22 +1,49 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { Briefcase } from 'lucide-react';
 
-const footerLinks: Record<string, string[]> = {
-  'Popular Cities': [
-    'Delhi', 'Mumbai', 'Bangalore', 'Hyderabad', 'Chennai',
-    'Kolkata', 'Pune', 'Jaipur', 'Lucknow', 'Ahmedabad',
-  ],
-  'Job Categories': [
-    'Delivery Jobs', 'Driver Jobs', 'Helper Jobs', 'Mechanic Jobs',
-    'Cook Jobs', 'Security Guard Jobs', 'Sales Jobs', 'Electrician Jobs',
-  ],
-  'For Workers': [
-    'Find Jobs', 'Create Profile', 'Job Alerts', 'Salary Guide',
-  ],
-  'For Employers': [
-    'Post a Job', 'Browse Workers', 'Pricing', 'Templates',
-  ],
-};
+const footerLinkClass = 'text-sm text-gray-400 hover:text-white cursor-pointer transition-colors no-underline';
+
+const footerColumns: { title: string; links: { label: string; to: string }[] }[] = [
+  {
+    title: 'Popular Cities',
+    links: [
+      'Delhi', 'Mumbai', 'Bangalore', 'Hyderabad', 'Chennai',
+      'Kolkata', 'Pune', 'Jaipur', 'Lucknow', 'Ahmedabad',
+    ].map((city) => ({ label: city, to: `/jobs?city=${encodeURIComponent(city)}` })),
+  },
+  {
+    title: 'Job Categories',
+    links: [
+      { label: 'Delivery Jobs', to: '/jobs?category=delivery' },
+      { label: 'Driver Jobs', to: '/jobs?category=driver' },
+      { label: 'Helper Jobs', to: '/jobs?category=helper' },
+      { label: 'Mechanic Jobs', to: '/jobs?category=mechanic' },
+      { label: 'Cook Jobs', to: '/jobs?category=cook' },
+      { label: 'Security Guard Jobs', to: '/jobs?category=security' },
+      { label: 'Sales Jobs', to: '/jobs?category=sales' },
+      { label: 'Electrician Jobs', to: '/jobs?category=electrician' },
+    ],
+  },
+  {
+    title: 'For Workers',
+    links: [
+      { label: 'Find Jobs', to: '/jobs' },
+      { label: 'Create Profile', to: '/auth/phone' },
+      { label: 'Job Alerts', to: '/auth/phone?next=%2Fworker%2Fjob-alerts' },
+      { label: 'Salary Guide', to: '/jobs' },
+    ],
+  },
+  {
+    title: 'For Employers',
+    links: [
+      { label: 'Post a Job', to: '/auth/phone?redirect=%2Femployer%2Fpost-job' },
+      { label: 'Browse Workers', to: '/auth/phone?redirect=%2Femployer%2Fbrowse-workers' },
+      { label: 'Pricing', to: '/pricing' },
+      { label: 'Templates', to: '/auth/phone?redirect=%2Femployer%2Ftemplates' },
+    ],
+  },
+];
 
 export const SEOFooter: React.FC = () => {
   return (
@@ -24,15 +51,15 @@ export const SEOFooter: React.FC = () => {
       <div className="max-w-5xl mx-auto">
         {/* Top section */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-10">
-          {Object.entries(footerLinks).map(([title, links]) => (
+          {footerColumns.map(({ title, links }) => (
             <div key={title}>
               <h4 className="text-base font-bold text-white mb-4">{title}</h4>
               <ul className="space-y-2">
                 {links.map((link) => (
-                  <li key={link}>
-                    <span className="text-sm text-gray-400 hover:text-white cursor-pointer transition-colors">
-                      {link}
-                    </span>
+                  <li key={link.label}>
+                    <Link to={link.to} className={footerLinkClass}>
+                      {link.label}
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -54,12 +81,11 @@ export const SEOFooter: React.FC = () => {
               <p className="text-base text-gray-500 mt-1">
                 Connecting local workers with local jobs
               </p>
-              <p className="text-sm text-gray-600 mt-3">&copy; 2024 LocalJobs. All rights reserved.</p>
+              <p className="text-sm text-gray-600 mt-3">&copy; 2026 LocalJobs. All rights reserved.</p>
               <div className="flex justify-center md:justify-end gap-4 mt-2 text-sm text-gray-400">
-                <a href={`${import.meta.env.BASE_URL}refund-policy`} className="hover:text-white">Refund</a>
-                <a href={`${import.meta.env.BASE_URL}grievance`} className="hover:text-white">Grievance</a>
+                <Link to="/refund-policy" className="hover:text-white no-underline">Refund</Link>
+                <Link to="/grievance" className="hover:text-white no-underline">Grievance</Link>
               </div>
-              <a href={`${import.meta.env.BASE_URL}admin/login`} className="text-xs text-gray-700 hover:text-gray-400 mt-2 inline-block">Admin</a>
             </div>
           </div>
         </div>
