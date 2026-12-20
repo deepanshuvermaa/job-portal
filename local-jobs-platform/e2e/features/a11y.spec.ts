@@ -5,7 +5,7 @@ import { axeFindings, uxBarFindings } from './a11y.audit';
 import { FREE_LAUNCH, openAs, PAID_BILLING, type Role } from './a11y.fixtures';
 
 /** Findings are written here (one JSON per route and language) so before/after runs can be compared. */
-const OUT = process.env.A11Y_OUT ?? '/Users/mividevops/Desktop/D/job-portal-streams/_artifacts/w2e-2/axe';
+const OUT = process.env.A11Y_OUT ?? 'test-results/screenshots/w2e-2/axe';
 
 /** Every in-app route, as the role that can open it. The landing page is frozen and not audited here. */
 const ROUTES: [Role | null, string][] = [

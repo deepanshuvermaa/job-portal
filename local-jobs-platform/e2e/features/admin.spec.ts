@@ -1,7 +1,7 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 
 const API = 'http://api.test';
-const SHOTS = '/Users/mividevops/Desktop/D/job-portal-streams/_artifacts/w2-d';
+const SHOTS = 'test-results/screenshots/w2-d';
 
 const ADMIN = { id: 'a-1', phone: '9999900099', role: 'admin', name: 'Admin', verificationStatus: 'approved', createdAt: '', updatedAt: '' };
 const WORKER = { id: 'w-1', phone: '9999900001', role: 'worker', name: 'Asha', verificationStatus: 'approved', createdAt: '', updatedAt: '' };

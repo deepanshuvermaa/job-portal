@@ -2,7 +2,7 @@ import path from 'node:path';
 import { expect, test, type Page, type Route } from '@playwright/test';
 
 const API = 'http://api.test';
-const SHOTS = '/Users/mividevops/Desktop/D/job-portal-streams/_artifacts/w2-c';
+const SHOTS = 'test-results/screenshots/w2-c';
 const LANGUAGES = ['en', 'hi'] as const;
 type Lang = (typeof LANGUAGES)[number];
 

@@ -6,7 +6,7 @@ import { BILLING_STATUS_PAID } from './a11y.fixtures';
  * Screenshots at 390 px in Hindi and English go to _artifacts/w2-b.
  */
 const API = 'http://api.test';
-const SHOTS = '/Users/mividevops/Desktop/D/job-portal-streams/_artifacts/w2-b';
+const SHOTS = 'test-results/screenshots/w2-b';
 const EMPLOYER = { id: 'e-1', phone: '9999900002', role: 'employer', name: 'Quick Mart', verificationStatus: 'approved', createdAt: '', updatedAt: '' };
 const APPLICANT = {
   id: 'app-1',
