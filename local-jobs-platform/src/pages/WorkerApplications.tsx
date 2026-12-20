@@ -1,103 +1,58 @@
-import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Card } from '../components/shared/Card';
-import { Button } from '../components/shared/Button';
-import { getWorkerApplications } from '../services/jobs';
-import { VerificationBadge } from '../components/shared/VerificationBadge';
-import { ApplicationTimeline } from '../components/shared/ApplicationTimeline';
+import React from 'react';
+import toast from 'react-hot-toast';
+import { FileText } from 'lucide-react';
+import { EmptyState, ErrorState, LoadMore, PageHeader, SkeletonList, useConfirm } from '../shared/ui';
+import { useI18n } from '../shared/lib/i18n';
+import { apiErrorMessage } from '../shared/lib/apiError';
+import { useWithdrawApplication, useWorkerApplications, type WorkerApplication } from '../features/applications/api';
+import { ApplicationCard } from '../features/worker/components/ApplicationCard';
+import { WorkerInterviews } from '../features/interviews/components/WorkerInterviews';
+import { ReviewPromptSheet } from '../features/applications/components/ReviewPromptSheet';
 
 export const WorkerApplications: React.FC = () => {
-  const [applications, setApplications] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const { t } = useI18n();
+  const confirmAction = useConfirm();
+  const applications = useWorkerApplications();
+  const withdraw = useWithdrawApplication();
+  const items = applications.data?.items ?? [];
 
-  useEffect(() => {
-    let active = true;
-    const load = async () => {
-      setLoading(true);
-      try {
-        const data = await getWorkerApplications();
-        if (active) setApplications(data || []);
-      } catch (err: any) {
-        if (active) setError(err?.response?.data?.error || 'Failed to load applications');
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-
-    load();
-    return () => {
-      active = false;
-    };
-  }, []);
+  const askWithdraw = async (application: WorkerApplication) => {
+    const ok = await confirmAction({
+      title: t('myApplications.confirmWithdrawTitle', { job: application.jobs?.title || t('myApplications.job') }),
+      message: t('myApplications.confirmWithdrawBody'),
+      confirmLabel: t('myApplications.withdraw'),
+      tone: 'danger',
+    });
+    if (!ok) return;
+    withdraw.mutate(application.id, {
+      onSuccess: () => toast.success(t('myApplications.withdrawn')),
+      onError: (error) => toast.error(apiErrorMessage(error, t)),
+    });
+  };
 
   return (
-    <div className="min-h-screen bg-gray-50 px-4 py-8 pb-24">
-      <div className="max-w-4xl mx-auto space-y-4">
-        <h1 className="text-2xl font-bold text-gray-900">My Applications</h1>
-
-        {error && (
-          <div className="p-3 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg">
-            {error}
-          </div>
+    <div className="min-h-screen bg-gray-50 pb-nav">
+      <PageHeader title={t('myApplications.title')} subtitle={t('myApplications.subtitle')} showBack={false} />
+      <div className="mx-auto max-w-3xl space-y-4 px-4 py-4">
+        <WorkerInterviews />
+        {applications.isPending && <SkeletonList count={3} />}
+        {applications.isError && !applications.data && (
+          <ErrorState error={applications.error} title={t('myApplications.loadError')} onRetry={() => applications.refetch()} />
         )}
-
-        {loading ? (
-          <p className="text-gray-500">Loading applications...</p>
-        ) : applications.length === 0 ? (
-          <p className="text-gray-500">No applications found.</p>
-        ) : (
-          <div className="grid gap-4">
-            {applications.map((app) => (
-              <Card key={app.id}>
-                <div className="space-y-4">
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex-1">
-                      <h3 className="text-lg font-semibold text-gray-900 mb-1">
-                        {app.jobs?.title || 'Job'}
-                      </h3>
-
-                      {app.jobs?.employer_profiles && (
-                        <div className="flex items-center gap-2 text-sm text-gray-600 mb-2">
-                          <span>{app.jobs.employer_profiles.business_name}</span>
-                          <VerificationBadge
-                            isVerified={app.jobs.employer_profiles.user?.is_verified}
-                            size="sm"
-                          />
-                        </div>
-                      )}
-
-                      <div className="flex items-center gap-3 text-sm text-gray-500">
-                        <span>📍 {app.jobs?.city}</span>
-                        <span>Applied: {new Date(app.created_at).toLocaleDateString()}</span>
-                      </div>
-                    </div>
-
-                    <Link to={`/worker/jobs/${app.job_id}`}>
-                      <Button variant="outline" size="sm">
-                        View Job
-                      </Button>
-                    </Link>
-                  </div>
-
-                  <ApplicationTimeline
-                    currentStatus={app.status}
-                    createdAt={app.created_at}
-                    updatedAt={app.updated_at}
-                  />
-
-                  {app.employer_notes && (
-                    <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                      <p className="text-sm font-medium text-blue-900 mb-1">Employer Note:</p>
-                      <p className="text-sm text-blue-700">{app.employer_notes}</p>
-                    </div>
-                  )}
-                </div>
-              </Card>
-            ))}
-          </div>
+        {applications.isSuccess && items.length === 0 && (
+          <EmptyState icon={FileText} title={t('myApplications.empty')} description={t('myApplications.emptyHint')} action={{ label: t('myApplications.emptyAction'), to: '/worker/jobs' }} />
         )}
+        {items.map((application) => (
+          <ApplicationCard
+            key={application.id}
+            application={application}
+            withdrawing={withdraw.isPending && withdraw.variables === application.id}
+            onWithdraw={() => askWithdraw(application)}
+          />
+        ))}
+        <LoadMore query={applications} />
       </div>
+      <ReviewPromptSheet />
     </div>
   );
 };

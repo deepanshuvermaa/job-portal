@@ -1,7 +1,8 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useId, useState } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { Upload, X, FileText, Image as ImageIcon, Loader2, CheckCircle } from 'lucide-react';
-import { cn } from '../../utils/helpers';
+import { cn } from '../../shared/lib/cn';
+import { useI18n } from '../../shared/lib/i18n';
 
 interface FileUploadProps {
   label?: string;
@@ -18,7 +19,7 @@ interface FileUploadProps {
 export const FileUpload: React.FC<FileUploadProps> = ({
   label,
   accept = 'image/*,.pdf',
-  maxSize = 2 * 1024 * 1024, // 2MB default
+  maxSize = 2 * 1024 * 1024,
   onFileSelect,
   onFileRemove,
   error,
@@ -26,26 +27,25 @@ export const FileUpload: React.FC<FileUploadProps> = ({
   uploadedUrl,
   loading = false,
 }) => {
+  const { t } = useI18n();
+  const labelId = useId();
   const [preview, setPreview] = useState<string | null>(uploadedUrl || null);
   const [fileName, setFileName] = useState<string>('');
+  const sizeMb = (maxSize / (1024 * 1024)).toFixed(0);
+  const kinds = accept.includes('image') ? (accept.includes('.pdf') ? 'mediaUpload.imagesOrPdf' : 'mediaUpload.images') : 'mediaUpload.pdf';
 
   const onDrop = useCallback(
     (acceptedFiles: File[]) => {
       const file = acceptedFiles[0];
-      if (file) {
-        onFileSelect(file);
-        setFileName(file.name);
-
-        // Generate preview for images
-        if (file.type.startsWith('image/')) {
-          const reader = new FileReader();
-          reader.onloadend = () => {
-            setPreview(reader.result as string);
-          };
-          reader.readAsDataURL(file);
-        } else {
-          setPreview(null);
-        }
+      if (!file) return;
+      onFileSelect(file);
+      setFileName(file.name);
+      if (file.type.startsWith('image/')) {
+        const reader = new FileReader();
+        reader.onloadend = () => setPreview(reader.result as string);
+        reader.readAsDataURL(file);
+      } else {
+        setPreview(null);
       }
     },
     [onFileSelect]
@@ -56,108 +56,103 @@ export const FileUpload: React.FC<FileUploadProps> = ({
     accept: accept.split(',').reduce((acc, curr) => ({ ...acc, [curr.trim()]: [] }), {}),
     maxSize,
     multiple: false,
+    disabled: loading,
   });
 
   const handleRemove = () => {
     setPreview(null);
     setFileName('');
-    if (onFileRemove) onFileRemove();
+    onFileRemove?.();
   };
 
-  const getFileIcon = () => {
-    if (fileName.endsWith('.pdf')) {
-      return <FileText className="w-12 h-12 text-red-500" />;
-    }
-    return <ImageIcon className="w-12 h-12 text-blue-500" />;
-  };
+  const rejection = fileRejections[0]?.errors[0]?.code;
 
   return (
     <div className="w-full">
       {label && (
-        <label className="block text-sm font-semibold text-gray-700 mb-2">
+        <p id={labelId} className="mb-2 text-base font-semibold text-gray-800">
           {label}
-        </label>
+        </p>
       )}
 
+      {/* The drop zone is the control: it opens the picker on tap, Enter or Space through the input's
+          ref. The input sits beside it, not inside: a focusable element inside role=button is
+          invalid (axe nested-interactive), and it stays out of the accessibility tree. */}
+      <input {...getInputProps({ 'aria-hidden': true })} />
       {!preview && !fileName ? (
         <div
-          {...getRootProps()}
+          {...getRootProps({ 'aria-labelledby': label ? labelId : undefined, role: 'button' })}
           className={cn(
-            'border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors',
+            'cursor-pointer rounded-lg border-2 border-dashed p-8 text-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500',
             isDragActive ? 'border-primary-500 bg-primary-50' : 'border-gray-300 hover:border-primary-400',
             error && 'border-red-500',
-            loading && 'opacity-50 cursor-not-allowed'
+            loading && 'cursor-wait'
           )}
         >
-          <input {...getInputProps()} disabled={loading} />
-
           {loading ? (
-            <Loader2 className="w-12 h-12 mx-auto mb-4 text-primary-600 animate-spin" />
+            <Loader2 className="mx-auto mb-4 h-12 w-12 animate-spin text-primary-600" aria-hidden="true" />
           ) : (
-            <Upload className="w-12 h-12 mx-auto mb-4 text-gray-400" />
+            <Upload className="mx-auto mb-4 h-12 w-12 text-gray-500" aria-hidden="true" />
           )}
-
-          <p className="text-sm font-medium text-gray-700 mb-1">
-            {isDragActive ? 'Drop file here' : 'Click to upload or drag and drop'}
-          </p>
-          <p className="text-xs text-gray-500">
-            {accept.includes('image') && 'Images'}
-            {accept.includes('.pdf') && (accept.includes('image') ? ' or PDF' : 'PDF')}
-            {' '}(Max {(maxSize / (1024 * 1024)).toFixed(0)}MB)
+          <p className="mb-1 text-base font-medium text-gray-800">{isDragActive ? t('mediaUpload.dropHere') : t('mediaUpload.tapToUpload')}</p>
+          <p className="text-base text-gray-600">
+            {t(kinds)} · {t('mediaUpload.maxSize', { size: sizeMb })}
           </p>
         </div>
       ) : (
-        <div className="border-2 border-gray-300 rounded-lg p-4">
+        <div className="rounded-lg border-2 border-gray-300 p-4">
           <div className="flex items-start gap-4">
-            <div className="flex-shrink-0">
+            <div className="shrink-0">
               {preview ? (
-                <img src={preview} alt="Preview" className="w-20 h-20 object-cover rounded" />
+                <img src={preview} alt="" className="h-20 w-20 rounded object-cover" />
+              ) : fileName.endsWith('.pdf') ? (
+                <FileText className="h-12 w-12 text-red-600" aria-hidden="true" />
               ) : (
-                getFileIcon()
+                <ImageIcon className="h-12 w-12 text-primary-600" aria-hidden="true" />
               )}
             </div>
-
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-gray-900 truncate">{fileName}</p>
-              <p className="text-xs text-gray-500 mt-1">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-base font-medium text-gray-900">{fileName}</p>
+              <p className="mt-1 text-base text-gray-600" aria-live="polite">
                 {uploadedUrl ? (
-                  <span className="flex items-center gap-1 text-green-600">
-                    <CheckCircle className="w-4 h-4" />
-                    Uploaded successfully
+                  <span className="flex items-center gap-1 text-green-800">
+                    <CheckCircle className="h-4 w-4" aria-hidden="true" />
+                    {t('mediaUpload.uploaded')}
                   </span>
                 ) : loading ? (
                   <span className="flex items-center gap-1">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Uploading...
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    {t('mediaUpload.uploading')}
                   </span>
                 ) : (
-                  'Ready to upload'
+                  t('mediaUpload.ready')
                 )}
               </p>
             </div>
-
             <button
               type="button"
               onClick={handleRemove}
-              className="flex-shrink-0 p-1 rounded-full hover:bg-gray-100 transition-colors"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
               disabled={loading}
+              aria-label={t('mediaUpload.remove')}
             >
-              <X className="w-5 h-5 text-gray-500" />
+              <X className="h-5 w-5 text-gray-600" aria-hidden="true" />
             </button>
           </div>
         </div>
       )}
 
-      {fileRejections.length > 0 && (
-        <p className="mt-2 text-sm text-red-600">
-          {fileRejections[0].errors[0].code === 'file-too-large'
-            ? `File is too large. Max size is ${(maxSize / (1024 * 1024)).toFixed(0)}MB`
-            : 'Invalid file type'}
+      {rejection && (
+        <p role="alert" className="mt-2 text-base text-red-700">
+          {rejection === 'file-too-large' ? t('mediaUpload.tooLarge', { size: sizeMb }) : t('mediaUpload.wrongType')}
         </p>
       )}
-
-      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
-      {helperText && !error && <p className="mt-2 text-sm text-gray-500">{helperText}</p>}
+      {error && (
+        <p role="alert" className="mt-2 text-base text-red-700">
+          {error}
+        </p>
+      )}
+      {helperText && !error && <p className="mt-2 text-base text-gray-600">{helperText}</p>}
     </div>
   );
 };

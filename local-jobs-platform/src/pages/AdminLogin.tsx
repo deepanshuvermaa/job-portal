@@ -1,74 +1,63 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Card } from '../components/shared/Card';
-import { Button } from '../components/shared/Button';
-import { Input } from '../components/shared/Input';
-import { adminLogin } from '../services/auth';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
-import { MOCK_MODE } from '../services/api';
-import { MOCK_ADMIN_PASSWORD } from '../services/mockStore';
+import { preloadFirebaseAuth, signOutFirebase } from '../services/firebase-auth';
+import { verifyFirebaseLogin } from '../features/auth/api';
+import { AuthLayout } from '../features/auth/components/AuthLayout';
+import { OtpStep } from '../features/auth/components/OtpStep';
+import { PhoneStep } from '../features/auth/components/PhoneStep';
+import { AuthFlowError } from '../features/auth/errors';
+import { useOtpBackStep } from '../features/auth/hooks/useOtpBackStep';
+import { RECAPTCHA_HOST_ID, useOtpFlow } from '../features/auth/hooks/useOtpFlow';
+import { dashboardFor, nextFromSearch, postAuthPath } from '../features/auth/redirect';
+import { useAuthStrings } from '../features/auth/strings';
 
+/**
+ * Admin login uses the same phone OTP as everyone else. Admin rights come only from the
+ * database role; any other account (or a number with no account) is refused here and its
+ * tokens are discarded.
+ */
 export const AdminLogin: React.FC = () => {
   const navigate = useNavigate();
-  const { login, setToken } = useAuthStore();
-  const [password, setPassword] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [params] = useSearchParams();
+  const { s, lang } = useAuthStrings();
+  const { isAuthenticated, user, login } = useAuthStore();
+  const [next] = useState(() => nextFromSearch(params));
 
-  const handleLogin = async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const response = await adminLogin(password);
-      if (response?.tokens?.accessToken) {
-        setToken(response.tokens.accessToken, response.tokens.refreshToken);
-        // Create admin user object matching User type
-        const adminUser = {
-          id: 'admin-user-id',
-          role: 'admin' as const,
-          phone: '',
-          name: 'Admin',
-          verificationStatus: 'approved' as const,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
-        };
-        login(adminUser, response.tokens.accessToken, response.tokens.refreshToken);
-        navigate('/admin/dashboard');
+  const backStep = useOtpBackStep();
+  const flow = useOtpFlow({
+    languageCode: lang,
+    onCodeSent: backStep.push,
+    source: 'admin',
+    onVerified: async (idToken) => {
+      const result = await verifyFirebaseLogin(idToken);
+      void signOutFirebase();
+      if (result.isNewUser || !result.tokens || result.user?.role !== 'admin') {
+        throw new AuthFlowError('notAdmin');
       }
-    } catch (err: any) {
-      setError(err?.response?.data?.error || 'Invalid admin credentials');
-    } finally {
-      setLoading(false);
-    }
-  };
+      login(result.user, result.tokens.accessToken, result.tokens.refreshToken);
+      navigate(postAuthPath('admin', next), { replace: true });
+    },
+  });
+
+  if (isAuthenticated && user) {
+    return <Navigate to={user.role === 'admin' ? postAuthPath('admin', next) : dashboardFor(user.role)} replace />;
+  }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-gray-50">
-      <Card className="max-w-md w-full">
-        <h1 className="text-2xl font-bold text-gray-900 mb-2">Admin Login</h1>
-        {error && (
-          <div className="mb-3 p-3 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg">
-            {error}
-          </div>
-        )}
-        <Input
-          type="password"
-          label="Admin Password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="Enter admin password"
+    <AuthLayout brand={false}>
+      <div id={RECAPTCHA_HOST_ID} />
+      {!(flow.step === 'otp' && backStep.inHistory) ? (
+        <PhoneStep flow={flow} title={s.adminTitle} subtitle={s.adminSubtitle} onEngage={preloadFirebaseAuth} />
+      ) : (
+        <OtpStep
+          flow={flow}
+          onEdit={() => {
+            flow.editNumber();
+            backStep.pop();
+          }}
         />
-        {MOCK_MODE && (
-          <p className="mt-2 text-xs text-gray-500">
-            Mock admin password: {MOCK_ADMIN_PASSWORD}
-          </p>
-        )}
-        <div className="mt-4">
-          <Button variant="primary" fullWidth onClick={handleLogin} loading={loading}>
-            Login
-          </Button>
-        </div>
-      </Card>
-    </div>
+      )}
+    </AuthLayout>
   );
 };

@@ -1,10 +1,6 @@
-import { api, MOCK_MODE } from './api';
-import { mockUploadWorkerDocument, mockUploadEmployerDocument } from './mockStore';
+import { api } from './api';
 
 export const uploadWorkerDocument = async (documentType: string, file: File) => {
-  if (MOCK_MODE) {
-    return mockUploadWorkerDocument(documentType, file);
-  }
   const formData = new FormData();
   formData.append('document', file);
   formData.append('documentType', documentType);
@@ -17,9 +13,6 @@ export const uploadWorkerDocument = async (documentType: string, file: File) => 
 };
 
 export const uploadEmployerDocument = async (documentType: string, file: File) => {
-  if (MOCK_MODE) {
-    return mockUploadEmployerDocument(documentType, file);
-  }
   const formData = new FormData();
   formData.append('document', file);
   formData.append('documentType', documentType);

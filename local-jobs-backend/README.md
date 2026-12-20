@@ -1,264 +1,70 @@
-# Hyperlocal Job Marketplace - Backend API
+# LocalJobs API
 
-Production-ready backend for hyperlocal job marketplace platform connecting workers with employers in Tier 2/3 Indian cities.
+Express + TypeScript API for the LocalJobs hiring platform. The binding design is in
+`docs/workstreams/ARCHITECTURE.md` (§2 backend LLD).
 
-## 🚀 Tech Stack
+## Stack
 
-- **Runtime:** Node.js + TypeScript
-- **Framework:** Express.js
-- **Database:** Supabase (PostgreSQL)
-- **File Storage:** Cloudinary
-- **Authentication:** JWT + Supabase Auth
-- **SMS:** MSG91 (India)
-- **Email:** Brevo
-- **OCR:** Tesseract.js
+- Node 22, Express 4, TypeScript (strict).
+- **Railway PostgreSQL 16**, accessed through `pg` and **Kysely**. Types are generated into
+  `src/platform/db/database.types.ts`. Migrations are plain SQL run by dbmate from `db/`.
+- Firebase phone OTP, exchanged for app JWTs: a 15-minute access token and a 30-day refresh token.
+- Cloudinary for uploads. KYC documents are private and served only through signed URLs.
+- Razorpay for payments, with an explicit mock for local development.
+- zod validation, pino logging with request ids, optional Sentry.
 
-## 📋 Prerequisites
-
-- Node.js 18+ installed
-- Supabase account (free tier)
-- Cloudinary account (free tier)
-- MSG91 account (for SMS OTP)
-- Brevo account (for emails)
-
-## ⚙️ Setup Instructions
-
-### 1. Install Dependencies
+## Run locally
 
 ```bash
-cd local-jobs-backend
-npm install
-```
-
-### 2. Setup Supabase Database
-
-1. Go to [Supabase Dashboard](https://supabase.com/dashboard)
-2. Create a new project
-3. Go to SQL Editor
-4. Copy the entire content from `SUPABASE_SCHEMA.sql`
-5. Paste and run it in SQL Editor
-6. Get your API keys from Settings → API
-
-### 3. Setup Cloudinary
-
-1. Go to [Cloudinary Console](https://cloudinary.com/console)
-2. Sign up for free account
-3. Get your Cloud Name, API Key, and API Secret from Dashboard
-
-### 4. Setup MSG91 (SMS for India)
-
-1. Go to [MSG91](https://msg91.com/)
-2. Sign up and get Auth Key
-3. Create SMS template for OTP
-4. Get Template ID
-
-### 5. Setup Brevo (Email)
-
-1. Go to [Brevo](https://brevo.com/)
-2. Sign up for free account (300 emails/day)
-3. Get API key from Settings → API Keys
-
-### 6. Configure Environment Variables
-
-Edit `.env` file and fill in all the values:
-
-```bash
-# Supabase
-SUPABASE_URL=https://xxxxx.supabase.co
-SUPABASE_ANON_KEY=eyJxxx...
-SUPABASE_SERVICE_KEY=eyJxxx...
-
-# Cloudinary
-CLOUDINARY_CLOUD_NAME=your-cloud-name
-CLOUDINARY_API_KEY=123456789
-CLOUDINARY_API_SECRET=abc123def456
-
-# MSG91
-MSG91_AUTH_KEY=your-auth-key
-MSG91_TEMPLATE_ID=your-template-id
-
-# Brevo
-BREVO_API_KEY=your-api-key
-
-# JWT Secret (generate random string)
-JWT_SECRET=generate-random-32-char-string
-JWT_REFRESH_SECRET=generate-another-random-32-char-string
-```
-
-To generate JWT secrets:
-```bash
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-```
-
-### 7. Run the Server
-
-Development mode:
-```bash
+npm ci
+cp .env.example .env    # fill the minimal set: DATABASE_URL, JWT_SECRET, JWT_REFRESH_SECRET, FIREBASE_PROJECT_ID
+npm run db:migrate      # applies db/migrations to DATABASE_URL (see db/README.md)
 npm run dev
 ```
 
-Production mode:
-```bash
-npm run build
-npm start
-```
+- Cloudinary and Razorpay are optional in development. Without them, uploads and payments
+  return 503, or set `PAYMENTS_MOCK=true` for fake orders.
+- Set `FIREBASE_AUTH_EMULATOR_HOST` to use the Firebase Auth emulator.
+- `NODE_ENV=production` refuses to boot when any secret is missing, when mock payments are
+  enabled, or when the emulator is configured. Production runs as one service from the repo-root `Dockerfile` (`node dist/server.js`, see `docs/runbooks/DEPLOY.md`).
 
-Server will start at: `http://localhost:5000`
+## Scripts
 
-## 📚 API Endpoints
+| Script | What it does |
+|---|---|
+| `npm run dev` | Hot-reloading API |
+| `npm run build` / `npm start` | Compile to `dist/`, then run it |
+| `npm test` | All tests: unit, plus database tests on PostgreSQL 16 in Docker |
+| `npm run test:unit` | Platform unit tests only; no Docker |
+| `npm run typecheck` | Type-check `src` and `test` together |
 
-### Authentication
-```
-POST   /api/auth/send-otp              Send OTP to phone
-POST   /api/auth/register/worker       Register worker
-POST   /api/auth/register/employer     Register employer
-POST   /api/auth/login                 Login
-POST   /api/auth/admin/login           Admin login
-```
+The database tests need Docker. They start `postgres:16-alpine` with testcontainers, apply the
+dbmate migrations from `DB_MIGRATIONS_DIR` (default `db/migrations`) to a template database,
+and give each test file its own clone. Only Firebase, Cloudinary, Tesseract and Razorpay are
+mocked, and outbound network is blocked during tests.
 
-### Worker Routes
-```
-GET    /api/workers/profile            Get profile
-PUT    /api/workers/profile            Update profile
-POST   /api/workers/upload-document    Upload document
-GET    /api/workers/jobs/search        Search jobs
-POST   /api/workers/jobs/:id/apply     Apply to job
-GET    /api/workers/applications       Get applications
-```
-
-### Employer Routes
-```
-GET    /api/employers/profile                      Get profile
-PUT    /api/employers/profile                      Update profile
-POST   /api/employers/jobs                         Create job
-GET    /api/employers/jobs                         Get all jobs
-GET    /api/employers/jobs/:id/applications        Get applications
-PUT    /api/employers/applications/:id             Update application status
-```
-
-### Admin Routes
-```
-GET    /api/admin/dashboard                   Dashboard stats
-GET    /api/admin/pending-verifications       Pending verifications
-PUT    /api/admin/workers/:id/verify          Approve/reject worker
-PUT    /api/admin/employers/:id/verify        Approve/reject employer
-```
-
-## 🔐 Authentication
-
-All protected routes require JWT token in Authorization header:
-
-```javascript
-headers: {
-  'Authorization': 'Bearer <your-jwt-token>'
-}
-```
-
-## 📦 Project Structure
+## Layout
 
 ```
-local-jobs-backend/
-├── src/
-│   ├── config/          # Configuration files
-│   │   ├── env.ts
-│   │   ├── supabase.ts
-│   │   └── cloudinary.ts
-│   ├── middlewares/     # Express middlewares
-│   │   ├── auth.middleware.ts
-│   │   └── upload.middleware.ts
-│   ├── services/        # Business logic
-│   │   ├── ocr.service.ts
-│   │   ├── sms.service.ts
-│   │   └── upload.service.ts
-│   ├── utils/           # Helper functions
-│   │   ├── jwt.ts
-│   │   ├── helpers.ts
-│   │   └── response.ts
-│   ├── types/           # TypeScript types
-│   │   └── index.ts
-│   ├── app.ts           # Express app setup
-│   └── server.ts        # Server entry point
-├── package.json
-├── tsconfig.json
-├── .env
-└── SUPABASE_SCHEMA.sql
+src/
+  app.ts, server.ts        wiring and process start
+  domain/constants.ts      status enums, error codes, limits, pricing
+  platform/                config, http (errors, validate, respond, rate limits, upload),
+                           auth (tokens, authenticate, Firebase), db (pool + Kysely),
+                           logger, storage (Cloudinary), payments (Razorpay), queue, ocr, sentry
+  modules/<domain>/        routes → controller → service → repository, plus schemas
+test/                      authorization matrix, fixtures, test setup
 ```
 
-## 🔧 Features
+## API conventions
 
-✅ OTP-based authentication (SMS via MSG91)
-✅ JWT token authentication
-✅ Role-based access control (Worker/Employer/Admin)
-✅ File upload to Cloudinary
-✅ OCR document verification (Aadhaar/PAN/GST)
-✅ Job posting and application management
-✅ Admin verification workflow
-✅ Secure password hashing
-✅ Rate limiting
-✅ CORS configuration
-✅ Error handling
-✅ TypeScript support
-
-## 🌍 Deployment
-
-### Railway Deployment
-
-1. Push code to GitHub
-2. Go to [Railway](https://railway.app/)
-3. New Project → Deploy from GitHub
-4. Select your backend repository
-5. Add all environment variables
-6. Deploy!
-
-Railway will auto-assign a URL like: `https://your-app.up.railway.app`
-
-### Environment Variables for Production
-
-Make sure to set these in Railway dashboard:
-- All variables from `.env` file
-- Set `NODE_ENV=production`
-- Set `FRONTEND_URL` to your actual frontend URL
-
-## 💰 Cost Estimate (Free Tier)
-
-- Supabase: FREE (500MB DB, 50k users)
-- Cloudinary: FREE (25GB storage, 25GB bandwidth)
-- Railway: $5/month (512MB RAM)
-- MSG91: Pay-per-use (~₹0.20/SMS)
-- Brevo: FREE (300 emails/day)
-
-**Total: ~₹415-500/month** (~$5-6/month)
-
-## 🐛 Troubleshooting
-
-### "Missing environment variable" error
-- Make sure all variables in `.env` are filled
-
-### Supabase connection error
-- Check if SUPABASE_URL and keys are correct
-- Check if SQL schema is properly executed
-
-### File upload fails
-- Verify Cloudinary credentials
-- Check file size (max 5MB)
-- Check file type (only jpg, png, pdf allowed)
-
-### SMS not sending
-- Verify MSG91 credentials
-- In development, SMS is logged to console
-- Check MSG91 balance
-
-## 📞 Support
-
-For issues, check:
-1. Console logs
-2. Supabase logs (Dashboard → Logs)
-3. Railway logs (if deployed)
-
-## 📝 License
-
-Private - All rights reserved
-
----
-
-**Ready to launch your hyperlocal job marketplace! 🚀**
+- Success: `{ success: true, data, message? }`.
+- Paginated: `{ success: true, data, pagination: { page, limit, total, totalPages } }`, with `limit` capped at 50.
+- Error: `{ success: false, error, code, errors? }`. `code` is one of the following, and the UI
+  translates by `code`:
+  - `VALIDATION_ERROR`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`;
+  - `RATE_LIMITED`, `ACCOUNT_SUSPENDED`;
+  - `INSUFFICIENT_CREDITS`, `ALREADY_APPLIED`, `DAILY_LIMIT_REACHED`, `JOB_NOT_OPEN`, `PAYMENT_INVALID`;
+  - `INTERNAL`.
+- `GET /health` is liveness. `GET /ready` also checks the database.
+- Every response carries `x-request-id`.

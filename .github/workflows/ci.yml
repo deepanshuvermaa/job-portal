@@ -1,0 +1,143 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (typecheck, build, tests on PostgreSQL 16)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: local-jobs-backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: local-jobs-backend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      # Data tests start their own PostgreSQL 16 through Testcontainers (Docker is available on the runner).
+      - run: npm test
+
+  database:
+    name: Database (migrations, rollback, smoke tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: local-jobs-backend
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: local-jobs-backend/package-lock.json
+      - run: npm ci
+      - run: npm run db:test
+        env:
+          TEST_ADMIN_URL: postgres://postgres:postgres@localhost:5432/postgres
+
+  frontend:
+    name: Frontend (lint, typecheck, unit tests, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: local-jobs-platform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: local-jobs-platform/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      # `build` runs `tsc -b` first, so this is also the full typecheck. No VITE_API_URL: the app calls
+      # its own origin's /api, which is how production is built (one service).
+      - run: npm run build
+        env:
+          VITE_SITE_URL: https://example.invalid
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --project=smoke
+
+  image:
+    name: Image (the one Railway service, built and booted)
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the repo-root Dockerfile
+        run: docker build --build-arg VITE_SITE_URL=https://example.invalid -t localjobs:ci .
+      # The same commands Railway runs: the pre-deploy migration, then the server with the worker in-process.
+      # Every secret below is a throwaway that only satisfies production config validation.
+      - name: Migrate from inside the image
+        run: >-
+          docker run --rm --network host
+          -e MIGRATION_DATABASE_URL='postgres://postgres:postgres@localhost:5432/postgres?sslmode=disable'
+          localjobs:ci npm run db:migrate
+      # As in DEPLOY.md step 1 and 5: the app connects as the least-privilege role; production refuses the owner (R3).
+      - name: Create the app role
+        run: |
+          psql 'postgres://postgres:postgres@localhost:5432/postgres' -v ON_ERROR_STOP=1 -f local-jobs-backend/db/ops/create_app_role.sql
+          psql 'postgres://postgres:postgres@localhost:5432/postgres' -v ON_ERROR_STOP=1 -c "ALTER ROLE localjobs_app WITH LOGIN PASSWORD 'ci-app'"
+      - name: Boot the service in production mode
+        run: |
+          openssl genrsa -out key.pem 2048 2>/dev/null
+          jq -n --rawfile key key.pem '{project_id: "ci", client_email: "ci@ci.iam.gserviceaccount.com", private_key: $key}' > sa.json
+          docker run -d --name app --network host \
+            -e PORT=8080 -e SITE_HOST=example.invalid \
+            -e DATABASE_URL='postgres://localjobs_app:ci-app@localhost:5432/postgres' \
+            -e JWT_SECRET="$(openssl rand -hex 32)" -e JWT_REFRESH_SECRET="$(openssl rand -hex 32)" \
+            -e FIREBASE_PROJECT_ID=ci -e FIREBASE_SERVICE_ACCOUNT="$(cat sa.json)" \
+            -e CLOUDINARY_CLOUD_NAME=ci -e CLOUDINARY_API_KEY=ci -e CLOUDINARY_API_SECRET=ci \
+            localjobs:ci
+          for i in $(seq 1 30); do curl -fs http://localhost:8080/health >/dev/null && break; sleep 1; done
+      - name: Check the site, the API and the worker on one origin
+        run: |
+          set -e
+          curl -fsS http://localhost:8080/health
+          curl -fsS http://localhost:8080/ready
+          curl -fsS http://localhost:8080/ | grep -q 'id="root"'
+          curl -fsS http://localhost:8080/jobs/123 | grep -q 'id="root"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/does-not-exist)" = 404
+          curl -s http://localhost:8080/api/does-not-exist | grep -q '"NOT_FOUND"'
+          docker logs app 2>&1 | grep -q 'scheduler started'
+      - name: Logs
+        if: always()
+        run: docker logs app || true

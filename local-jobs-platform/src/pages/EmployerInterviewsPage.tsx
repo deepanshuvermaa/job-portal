@@ -1,267 +1,97 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Calendar, Clock, MapPin, Video, Phone, User, X, CheckCircle, AlertCircle } from 'lucide-react';
-import { api } from '../services/api';
-import { Button } from '../components/shared/Button';
-import { Card } from '../components/shared/Card';
+import React, { useState } from 'react';
+import toast from 'react-hot-toast';
+import { CalendarDays } from 'lucide-react';
+import { EmptyState, ErrorState, PageHeader, SkeletonList, useConfirm } from '../shared/ui';
+import { useI18n } from '../shared/lib/i18n';
+import { apiErrorMessage } from '../shared/lib/apiError';
+import { cn } from '../shared/lib/cn';
+import { useMyInterviews, useReportNoShow, useUpdateInterviewStatus, type Interview, type InterviewStatus } from '../features/interviews/api';
+import { noShowMessageKey } from '../features/interviews/noShowMessage';
+import { InterviewCard, type Outcome } from '../features/interviews/components/InterviewCard';
+import { useCredits } from '../features/payments/api';
+import { useBillingStatus } from '../features/payments/billingStatus';
 
-interface Interview {
-  id: string;
-  worker_name?: string;
-  job_title?: string;
-  interview_type?: string;
-  scheduled_at?: string;
-  status?: string;
-  location?: string;
-  meeting_link?: string;
-  notes?: string;
-}
+type Tab = 'upcoming' | 'done' | 'cancelled';
 
-type TabType = 'upcoming' | 'completed' | 'cancelled';
+const TAB_STATUSES: Record<Tab, InterviewStatus[]> = {
+  upcoming: ['scheduled'],
+  done: ['completed', 'no-show'],
+  cancelled: ['cancelled'],
+};
+const TAB_LABEL: Record<Tab, string> = { upcoming: 'interviews.tabUpcoming', done: 'interviews.tabDone', cancelled: 'interviews.tabCancelled' };
+const TAB_EMPTY: Record<Tab, string> = { upcoming: 'interviews.emptyUpcoming', done: 'interviews.emptyDone', cancelled: 'interviews.emptyCancelled' };
 
 export const EmployerInterviewsPage: React.FC = () => {
-  const navigate = useNavigate();
-  const [interviews, setInterviews] = useState<Interview[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [activeTab, setActiveTab] = useState<TabType>('upcoming');
-  const [credits, setCredits] = useState<number | null>(null);
-  const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const { t } = useI18n();
+  const confirmAction = useConfirm();
+  const interviews = useMyInterviews();
+  const { employerPays } = useBillingStatus();
+  const credits = useCredits(employerPays);
+  const update = useUpdateInterviewStatus();
+  const noShow = useReportNoShow();
+  const [tab, setTab] = useState<Tab>('upcoming');
 
-  useEffect(() => {
-    fetchInterviews();
-  }, []);
+  const visible = (interviews.data ?? []).filter((i) => TAB_STATUSES[tab].includes(i.status));
 
-  const fetchInterviews = async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const { data } = await api.get('/api/interviews/my');
-      setInterviews(data.data || data.interviews || data || []);
-      if (data.credits !== undefined) setCredits(data.credits);
-    } catch {
-      setError('Failed to load interviews.');
-      setInterviews([]);
-    } finally {
-      setLoading(false);
+  const recordOutcome = async (interview: Interview, outcome: Outcome) => {
+    if (outcome !== 'completed') {
+      const cancel = outcome === 'cancelled';
+      const ok = await confirmAction({
+        title: t(cancel ? 'interviews.confirmCancelTitle' : 'interviews.confirmNoShowTitle'),
+        message: t(cancel ? (employerPays ? 'interviews.confirmCancelBody' : 'interviews.confirmCancelBodyFree') : employerPays ? 'interviews.confirmNoShowBody' : 'interviews.confirmNoShowBodyFree'),
+        confirmLabel: t(cancel ? 'interviews.cancel' : 'interviews.markNoShow'),
+        tone: 'danger',
+      });
+      if (!ok) return;
     }
-  };
-
-  const handleAction = async (id: string, action: 'cancel' | 'complete' | 'no-show') => {
-    setActionLoading(id);
-    try {
-      const statusMap = { cancel: 'cancelled', complete: 'completed', 'no-show': 'no-show' };
-      await api.put(`/api/interviews/${id}`, { status: statusMap[action] });
-      await fetchInterviews();
-    } catch {
-      setError('Action failed. Please try again.');
-    } finally {
-      setActionLoading(null);
+    const onError = (error: unknown) => toast.error(apiErrorMessage(error, t));
+    if (outcome === 'no-show') {
+      noShow.mutate(interview.id, { onSuccess: outcome => toast.success(t(noShowMessageKey(outcome, employerPays))), onError });
+      return;
     }
+    update.mutate({ id: interview.id, status: outcome }, { onSuccess: () => toast.success(t('interviews.updated')), onError });
   };
-
-  const filteredInterviews = interviews.filter((interview) => {
-    if (activeTab === 'upcoming') return interview.status === 'scheduled' || interview.status === 'upcoming' || interview.status === 'confirmed';
-    if (activeTab === 'completed') return interview.status === 'completed' || interview.status === 'no-show';
-    if (activeTab === 'cancelled') return interview.status === 'cancelled';
-    return true;
-  });
-
-  const formatDateTime = (dateStr?: string) => {
-    if (!dateStr) return { date: 'N/A', time: 'N/A' };
-    const d = new Date(dateStr);
-    return {
-      date: d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
-      time: d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
-    };
-  };
-
-  const tabs: { key: TabType; label: string; labelHi: string }[] = [
-    { key: 'upcoming', label: 'Upcoming', labelHi: 'आगामी' },
-    { key: 'completed', label: 'Completed', labelHi: 'पूर्ण' },
-    { key: 'cancelled', label: 'Cancelled', labelHi: 'रद्द' },
-  ];
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-24">
-      {/* Header */}
-      <div className="bg-white border-b border-gray-200 px-4 sm:px-6 py-4">
-        <div className="max-w-5xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <button onClick={() => navigate(-1)} className="p-2 hover:bg-gray-100 rounded-lg">
-              <ArrowLeft className="w-5 h-5" />
-            </button>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Interviews</h1>
-              <p className="text-base text-gray-500">Manage your interviews / इंटरव्यू प्रबंधित करें</p>
-            </div>
-          </div>
-          {credits !== null && (
-            <div className="bg-blue-50 text-blue-700 px-4 py-2 rounded-lg text-sm font-semibold">
-              Credits remaining: {credits}
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6">
-        {/* Tabs */}
-        <div className="flex gap-1 bg-gray-100 rounded-xl p-1 mb-6">
-          {tabs.map((tab) => (
+    <div className="min-h-screen bg-gray-50 pb-nav">
+      <PageHeader
+        title={t('interviews.pageTitle')}
+        subtitle={employerPays && credits.data ? t('interviews.creditsLeft', { count: credits.data.credits_remaining }) : t('interviews.pageSubtitle')}
+        backTo="/employer/dashboard"
+      />
+      <div className="max-w-3xl mx-auto px-4 py-4">
+        <div role="tablist" aria-label={t('interviews.pageTitle')} className="mb-4 grid grid-cols-3 gap-1 rounded-xl bg-gray-100 p-1">
+          {(Object.keys(TAB_STATUSES) as Tab[]).map((key) => (
             <button
-              key={tab.key}
-              onClick={() => setActiveTab(tab.key)}
-              className={`flex-1 py-3 rounded-lg text-base font-semibold transition-colors ${
-                activeTab === tab.key
-                  ? 'bg-white text-blue-600 shadow-sm'
-                  : 'text-gray-500 hover:text-gray-700'
-              }`}
+              key={key}
+              role="tab"
+              type="button"
+              aria-selected={tab === key}
+              onClick={() => setTab(key)}
+              className={cn(
+                'min-h-[44px] rounded-lg text-base font-semibold',
+                tab === key ? 'bg-white text-primary-700 shadow-sm' : 'text-gray-700'
+              )}
             >
-              {tab.label}
-              <span className="block text-xs font-normal">{tab.labelHi}</span>
+              {t(TAB_LABEL[key])}
             </button>
           ))}
         </div>
-
-        {error && (
-          <div className="p-3 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg mb-4">
-            {error}
-          </div>
-        )}
-
-        {loading ? (
-          <div className="text-center py-12">
-            <div className="animate-spin w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full mx-auto mb-4" />
-            <p className="text-gray-500">Loading interviews...</p>
-          </div>
-        ) : filteredInterviews.length === 0 ? (
-          <Card>
-            <div className="text-center py-12">
-              <div className="text-5xl mb-4">
-                {activeTab === 'upcoming' ? '📅' : activeTab === 'completed' ? '✅' : '❌'}
-              </div>
-              <h3 className="text-xl font-bold text-gray-900 mb-2">
-                {activeTab === 'upcoming' && 'No upcoming interviews / कोई आगामी इंटरव्यू नहीं'}
-                {activeTab === 'completed' && 'No completed interviews / कोई पूर्ण इंटरव्यू नहीं'}
-                {activeTab === 'cancelled' && 'No cancelled interviews / कोई रद्द इंटरव्यू नहीं'}
-              </h3>
-              <p className="text-base text-gray-500">
-                {activeTab === 'upcoming'
-                  ? 'Interviews you schedule will appear here.'
-                  : 'Past interviews will appear here.'}
-              </p>
-            </div>
-          </Card>
-        ) : (
-          <div className="grid gap-4">
-            {filteredInterviews.map((interview) => {
-              const { date, time } = formatDateTime(interview.scheduled_at);
-              const isUpcoming = activeTab === 'upcoming';
-
-              return (
-                <Card key={interview.id}>
-                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-2">
-                        <User className="w-5 h-5 text-gray-400" />
-                        <span className="text-lg font-bold text-gray-900">
-                          {interview.worker_name || 'Unknown Worker'}
-                        </span>
-                      </div>
-
-                      {interview.job_title && (
-                        <p className="text-base text-gray-600 mb-2">
-                          For: {interview.job_title}
-                        </p>
-                      )}
-
-                      <div className="flex flex-wrap gap-4 text-sm text-gray-500 mb-2">
-                        <div className="flex items-center gap-1">
-                          <Calendar className="w-4 h-4" />
-                          <span>{date}</span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <Clock className="w-4 h-4" />
-                          <span>{time}</span>
-                        </div>
-                        {interview.interview_type && (
-                          <div className="flex items-center gap-1">
-                            {interview.interview_type === 'video' ? (
-                              <Video className="w-4 h-4" />
-                            ) : (
-                              <Phone className="w-4 h-4" />
-                            )}
-                            <span className="capitalize">{interview.interview_type}</span>
-                          </div>
-                        )}
-                        {interview.location && (
-                          <div className="flex items-center gap-1">
-                            <MapPin className="w-4 h-4" />
-                            <span>{interview.location}</span>
-                          </div>
-                        )}
-                      </div>
-
-                      {interview.meeting_link && (
-                        <a
-                          href={interview.meeting_link}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-sm text-blue-600 underline"
-                        >
-                          Join Meeting Link
-                        </a>
-                      )}
-
-                      <div className="mt-2">
-                        <span className={`inline-block px-3 py-1 rounded-full text-xs font-semibold ${
-                          interview.status === 'completed' ? 'bg-green-100 text-green-700' :
-                          interview.status === 'cancelled' ? 'bg-red-100 text-red-700' :
-                          interview.status === 'no-show' ? 'bg-yellow-100 text-yellow-700' :
-                          'bg-blue-100 text-blue-700'
-                        }`}>
-                          {interview.status?.replace('-', ' ').replace(/\b\w/g, (l) => l.toUpperCase()) || 'Scheduled'}
-                        </span>
-                      </div>
-                    </div>
-
-                    {isUpcoming && (
-                      <div className="flex sm:flex-col gap-2">
-                        <Button
-                          variant="danger"
-                          size="sm"
-                          loading={actionLoading === interview.id}
-                          onClick={() => handleAction(interview.id, 'cancel')}
-                        >
-                          <X className="w-4 h-4 mr-1" />
-                          Cancel
-                        </Button>
-                        <Button
-                          variant="primary"
-                          size="sm"
-                          loading={actionLoading === interview.id}
-                          onClick={() => handleAction(interview.id, 'complete')}
-                        >
-                          <CheckCircle className="w-4 h-4 mr-1" />
-                          Complete
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          loading={actionLoading === interview.id}
-                          onClick={() => handleAction(interview.id, 'no-show')}
-                        >
-                          <AlertCircle className="w-4 h-4 mr-1" />
-                          No-Show
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                </Card>
-              );
-            })}
-          </div>
-        )}
+        <div role="tabpanel" className="space-y-4">
+          {interviews.isPending && <SkeletonList count={3} />}
+          {interviews.isError && <ErrorState error={interviews.error} title={t('interviews.loadError')} onRetry={() => interviews.refetch()} />}
+          {interviews.isSuccess && visible.length === 0 && (
+            <EmptyState icon={CalendarDays} title={t(TAB_EMPTY[tab])} description={t('interviews.emptyHint')} action={{ label: t('interviews.emptyAction'), to: '/employer/jobs' }} />
+          )}
+          {visible.map((interview) => (
+            <InterviewCard
+              key={interview.id}
+              interview={interview}
+              busy={(update.isPending && update.variables?.id === interview.id) || (noShow.isPending && noShow.variables === interview.id)}
+              onOutcome={(status) => recordOutcome(interview, status)}
+            />
+          ))}
+        </div>
       </div>
     </div>
   );

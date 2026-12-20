@@ -1,0 +1,18 @@
+# Build context is the repo root, but the image needs only the two app folders (see Dockerfile).
+*
+!local-jobs-platform/
+!local-jobs-backend/
+
+# Never send installed packages, build output, test output or secrets.
+**/node_modules
+**/dist
+**/dist-*
+**/coverage
+**/test-results
+**/playwright-report
+**/.env
+**/.env.*
+!**/.env.example
+**/*.zip
+**/.DS_Store
+local-jobs-backend/uploads

@@ -1,18 +1,38 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
-import { Card } from '../components/shared/Card';
-import { Button } from '../components/shared/Button';
+
+import { Home, MapPinOff, Search } from 'lucide-react';
+import { ButtonLink } from '../shared/ui';
+import { useI18n } from '../shared/lib/i18n';
+import { roleHome } from '../shared/lib/routes';
+import { useAuthStore } from '../store/authStore';
 
 export const NotFound: React.FC = () => {
+  const { t } = useI18n();
+  const role = useAuthStore((s) => s.user?.role);
+
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-gray-50">
-      <Card className="max-w-md w-full text-center">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">404</h1>
-        <p className="text-gray-600 mb-6">Page not found.</p>
-        <Link to="/">
-          <Button variant="primary" fullWidth>Go Home</Button>
-        </Link>
-      </Card>
-    </div>
+    <main className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
+      <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 text-center">
+        <MapPinOff className="mx-auto h-12 w-12 text-gray-500" aria-hidden="true" />
+        <h1 className="mt-3 text-2xl font-semibold text-gray-900">{t('notFound.title')}</h1>
+        <p className="mt-1 text-base text-gray-700">{t('notFound.body')}</p>
+        <div className="mt-6 flex flex-col gap-3">
+          {role ? (
+            <ButtonLink to={roleHome(role)} replace size="xl" fullWidth icon={<Home className="h-5 w-5" aria-hidden="true" />}>
+              {t('notFound.goDashboard')}
+            </ButtonLink>
+          ) : (
+            <>
+              <ButtonLink to="/" replace size="xl" fullWidth icon={<Home className="h-5 w-5" aria-hidden="true" />}>
+                {t('notFound.goHome')}
+              </ButtonLink>
+              <ButtonLink to="/jobs" variant="outline" fullWidth icon={<Search className="h-5 w-5" aria-hidden="true" />}>
+                {t('notFound.findJobs')}
+              </ButtonLink>
+            </>
+          )}
+        </div>
+      </div>
+    </main>
   );
 };

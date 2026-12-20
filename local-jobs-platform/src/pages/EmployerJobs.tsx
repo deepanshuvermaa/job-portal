@@ -1,65 +1,74 @@
-import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Card } from '../components/shared/Card';
-import { getEmployerJobs } from '../services/jobs';
+import React from 'react';
+
+import toast from 'react-hot-toast';
+import { Briefcase, Plus } from 'lucide-react';
+import { ButtonLink, EmptyState, ErrorState, LoadMore, PageHeader, SkeletonList, useConfirm } from '../shared/ui';
+import { useI18n } from '../shared/lib/i18n';
+import { apiErrorMessage } from '../shared/lib/apiError';
+import { useEmployerJobs, type Job } from '../features/jobs/api';
+import { useJobStatusAction, type JobStatusAction } from '../features/employer/api';
+import { EmployerJobCard } from '../features/employer/components/EmployerJobCard';
+
+const DONE_KEY: Record<JobStatusAction, string> = {
+  close: 'employerJobs.closed',
+  reopen: 'employerJobs.reopened',
+  extend: 'employerJobs.extended',
+};
 
 export const EmployerJobs: React.FC = () => {
-  const [jobs, setJobs] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const { t } = useI18n();
+  const confirmAction = useConfirm();
+  const jobs = useEmployerJobs();
+  const statusAction = useJobStatusAction();
+  const list = jobs.data?.items ?? [];
 
-  useEffect(() => {
-    let active = true;
-    const load = async () => {
-      setLoading(true);
-      try {
-        const data = await getEmployerJobs();
-        if (active) setJobs(data || []);
-      } catch (err: any) {
-        if (active) setError(err?.response?.data?.error || 'Failed to load jobs');
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-
-    load();
-    return () => {
-      active = false;
-    };
-  }, []);
+  const runAction = async (job: Job, action: JobStatusAction) => {
+    if (action === 'close') {
+      const ok = await confirmAction({
+        title: t('employerJobs.confirmCloseTitle', { title: job.title }),
+        message: t('employerJobs.confirmCloseBody'),
+        confirmLabel: t('employerJobs.close'),
+        tone: 'danger',
+      });
+      if (!ok) return;
+    }
+    statusAction.mutate(
+      { jobId: job.id, action },
+      { onSuccess: () => toast.success(t(DONE_KEY[action])), onError: (error) => toast.error(apiErrorMessage(error, t)) }
+    );
+  };
 
   return (
-    <div className="min-h-screen bg-gray-50 px-4 py-8 pb-24">
-      <div className="max-w-4xl mx-auto space-y-4">
-        <h1 className="text-2xl font-bold text-gray-900">Your Jobs</h1>
-
-        {error && (
-          <div className="p-3 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg">
-            {error}
-          </div>
+    <div className="min-h-screen bg-gray-50 pb-nav">
+      <PageHeader
+        title={t('employerJobs.title')}
+        showBack={false}
+        actions={
+          <ButtonLink to="/employer/post-job" size="sm" icon={<Plus className="h-4 w-4" aria-hidden="true" />}>
+            {t('employerJobs.postJob')}
+          </ButtonLink>
+        }
+      />
+      <div className="mx-auto max-w-3xl space-y-4 px-4 py-4">
+        {jobs.isPending && <SkeletonList count={3} />}
+        {jobs.isError && !jobs.data && <ErrorState error={jobs.error} title={t('employerJobs.loadError')} onRetry={() => jobs.refetch()} />}
+        {jobs.isSuccess && list.length === 0 && (
+          <EmptyState
+            icon={Briefcase}
+            title={t('employerJobs.empty')}
+            description={t('employerJobs.emptyHint')}
+            action={{ label: t('employerJobs.postJob'), to: '/employer/post-job' }}
+          />
         )}
-
-        {loading ? (
-          <p className="text-gray-500">Loading jobs...</p>
-        ) : jobs.length === 0 ? (
-          <p className="text-gray-500">No jobs posted yet.</p>
-        ) : (
-          <div className="grid gap-4">
-            {jobs.map((job) => (
-              <Card key={job.id}>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="font-semibold text-gray-900">{job.title}</p>
-                    <p className="text-sm text-gray-500">{job.city} ? {job.status}</p>
-                  </div>
-                  <Link to={`/employer/jobs/${job.id}/applications`} className="text-sm text-primary-600">
-                    View applications
-                  </Link>
-                </div>
-              </Card>
-            ))}
-          </div>
-        )}
+        {list.map((job) => (
+          <EmployerJobCard
+            key={job.id}
+            job={job}
+            busy={statusAction.isPending && statusAction.variables?.jobId === job.id}
+            onAction={(action) => runAction(job, action)}
+          />
+        ))}
+        <LoadMore query={jobs} />
       </div>
     </div>
   );

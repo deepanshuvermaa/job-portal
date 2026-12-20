@@ -1,301 +1,63 @@
-# LocalJobs - Hyperlocal Job Marketplace
+# LocalJobs app
 
-A hyperlocal job marketplace platform designed specifically for Tier 2 & 3 cities in India, connecting local employers with nearby workers for non-tech, less-skilled positions.
+React 19 + Vite 7 + Tailwind 3 PWA. It holds the frozen landing page and the signed-in app for workers, employers and admins.
 
-## 🎯 Vision
+## Run
 
-**"Urban Company + Indeed + WhatsApp simplicity"**
-
-Solving the gap where LinkedIn/Naukri are overkill for:
-- Local shop owners, restaurants, garages, contractors
-- Delivery boys, helpers, electricians, drivers, security guards
-- Fast hiring with no resume requirements
-- Trust-first approach with verification
-
-## 🚀 Key Features
-
-### For Employers
-- ✅ **Simple Job Posting** (2-3 minutes)
-- ✅ **Verification System** to prevent scams
-- ✅ **Location-based Candidate Matching**
-- ✅ **Direct Contact** via Call/WhatsApp
-- ✅ **Applicant Management**
-
-### For Workers
-- ✅ **No Resume Required** - Skills-based profiles
-- ✅ **Voice Introduction** support for low-literacy users
-- ✅ **One-Click Apply** to jobs
-- ✅ **Direct Call to Employer** option
-- ✅ **Jobs Near You** with distance-based search
-- ✅ **Multi-language Support** (Hindi + English)
-
-### For Admins/Moderators
-- ✅ **Employer Verification Queue**
-- ✅ **Job Approval System**
-- ✅ **Reports & Dispute Management**
-- ✅ **Fraud Detection Signals**
-- ✅ **Platform Analytics**
-
-## 🛠️ Tech Stack
-
-- **Frontend**: React 18 + TypeScript + Vite
-- **Styling**: Tailwind CSS
-- **State Management**: Zustand
-- **Routing**: React Router v6
-- **Form Handling**: React Hook Form + Zod
-- **Icons**: Lucide React
-- **HTTP Client**: Axios
-- **Query Management**: TanStack Query
-
-## 📁 Project Structure
-
-```
-local-jobs-platform/
-├── src/
-│   ├── components/
-│   │   ├── employer/      # Employer-specific components
-│   │   ├── worker/        # Worker-specific components
-│   │   ├── admin/         # Admin dashboard components
-│   │   └── shared/        # Reusable UI components
-│   ├── pages/             # Page components
-│   ├── store/             # Zustand stores
-│   ├── types/             # TypeScript type definitions
-│   ├── utils/             # Utility functions & constants
-│   ├── hooks/             # Custom React hooks
-│   ├── App.tsx            # Main app with routing
-│   └── main.tsx           # Entry point
-└── package.json
+```bash
+npm ci
+cp .env.example .env.local
+npm run dev
 ```
 
-## 🚦 Getting Started
+| Variable | Purpose |
+|---|---|
+| `VITE_API_URL` | Optional. Leave it unset in production: the API is served from the app's own origin (`/api`). Set it only to point a build at an API on another origin. `vite dev` defaults to `http://localhost:5000`. |
+| `VITE_BASE_PATH` | Path the app is served under. Default `/`, which is right on Railway. |
+| `VITE_SITE_URL` | The public address, for example `https://example.com`. A production build fails without it. It fills the canonical and `og:` tags, and generates `sitemap.xml` and `robots.txt`. |
+| `VITE_FIREBASE_*` | Optional overrides of the Firebase web config, for example a `demo-*` project with the emulator. |
+| `VITE_FIREBASE_AUTH_EMULATOR_HOST` | Dev and test builds only: use the Firebase Auth emulator. |
 
-### Prerequisites
-- Node.js 18+ installed
-- npm or yarn
+## Layout
 
-### Installation
+```
+src/
+  shared/ui/        the design system: Button, ButtonLink, Input, Select, Chip, Modal, ConfirmDialog,
+                    PageHeader, StatusBadge, EmptyState, ErrorState, Skeleton. Use these, don't fork them.
+  shared/lib/       cn (clsx + tailwind-merge), format (₹, dates, IST), apiError, queryClient, i18n, routes
+  features/<name>/  api.ts (React Query hooks), components/, strings.ts (EN + HI), pages
+  pages/            route screens that are not yet inside a feature
+  services/api.ts   the single HTTP client (token refresh, suspended-session handling)
+  utils/translations.ts + stringModules.ts   the string registry; tests enforce EN/HI parity
+```
 
-1. **Navigate to project directory**
-   ```bash
-   cd local-jobs-platform
-   ```
+**Rules:**
+- **Strings:** every string goes through `t()`, with Hindi in Devanagari.
+- **Data:** server data goes through React Query.
+- **Dialogs:** no `alert` or `confirm`; use toasts and `useConfirm`.
+- **Status colours:** come only from `StatusBadge`.
+- **Design rules:** see [`docs/UX_PRINCIPLES.md`](../docs/UX_PRINCIPLES.md).
 
-2. **Install dependencies**
-   ```bash
-   npm install
-   ```
+## Checks
 
-3. **Start development server**
-   ```bash
-   npm run dev
-   ```
+```bash
+npm run lint && npm test && npm run build                         # lint, unit tests, typecheck + build
+npx playwright test --project=smoke                               # mocked-API smoke flows on a production build
+E2E_FIREBASE_EMULATOR=1 npx playwright test --project=auth        # real OTP flow (emulator, API, PostgreSQL)
+npx playwright test -c playwright.screens.config.ts               # auth screenshots (EN/HI, 390 and 1440)
+```
 
-4. **Open browser**
-   - Navigate to `http://localhost:5174` (or port shown in terminal)
+**Landing page guard.** The landing page is frozen. Before merging anything that touches shared CSS, Tailwind or the build:
 
-### Demo Credentials
+```bash
+node scripts/landing-guard.mjs shoot dist <outDir> 3 /   # the base path the dist was built with
+node scripts/landing-guard.mjs compare <beforeDir> <outDir>       # must print RESULT: PASS (pixel-identical)
+```
 
-**Phone Authentication:**
-- Use any 10-digit Indian mobile number (starting with 6-9)
-- OTP will be displayed in the console
-- Default demo OTP: `123456`
+## Deploy
 
-## 🎨 UI/UX Design Principles
+**Railway** (one service, built from the repo-root `Dockerfile` and `railway.json`): the image builds this app with `VITE_BASE_PATH=/` and copies `dist/` into the API image, where `local-jobs-backend/src/platform/http/site.ts` serves it on the same origin as `/api`, with the security headers, the CSP, immutable caching for `/assets/*` and a fallback to the app shell for deep links. `SITE_HOST` (the bare apex domain) is an API variable; `www.<domain>` redirects to it. Full steps are in [`docs/runbooks/DEPLOY.md`](../docs/runbooks/DEPLOY.md).
 
-1. **Mobile-First**: Large buttons, touch-friendly
-2. **Icon-Heavy**: Minimize text, use visual indicators
-3. **Multi-language**: Hindi as default, English option
-4. **Low-Bandwidth Friendly**: Optimized assets
-5. **Accessibility**: Voice support, high contrast
+**Current Apache host** (until the cutover): run `VITE_API_URL=https://<api-host> VITE_SITE_URL=https://<domain> VITE_BASE_PATH=/<sub-path>/ npm run build` and upload `dist/`. `public/.htaccess` carries the same headers; update its `connect-src` if the API host changes.
 
-## 📊 Database Schema
-
-### Core Entities
-
-#### Users
-- Base user with phone, role, verification status
-
-#### Employers
-- Business type, location, proof documents
-- Responsiveness score, verified badge
-
-#### Workers
-- Skills (checkboxes), experience level
-- Availability, languages, optional voice intro
-- Reliability score, verified badge
-
-#### Jobs
-- Category, work type, salary range
-- Location-based (lat/long for matching)
-- Requirements, benefits
-- Verification status, expiry
-
-#### Applications
-- Worker applies to job
-- Status tracking (sent → viewed → hired)
-- Distance calculation
-
-## 🔒 Trust & Safety Features
-
-### Employer Verification
-- Phone OTP
-- Business proof (photo/GST/license)
-- Manual approval (initially)
-
-### Job Quality Check
-- Salary transparency enforced
-- No MLM/scam/illegal jobs
-- Moderation queue
-
-### Worker Protection
-- Verified employer badges
-- Report job functionality
-- Clear salary & location info
-
-### Fraud Prevention
-- Application limits (10/day)
-- Duplicate detection
-- Ban/warn system
-
-## 🌍 Localization
-
-### Supported Languages
-- **Hindi (हिंदी)** - Default for Tier 2/3 cities
-- **English** - Optional
-
-### Translation Coverage
-- All UI elements
-- Error messages
-- Form labels & placeholders
-- Job categories & business types
-
-## 📱 User Flows
-
-### Employer Flow
-1. Language selection
-2. Phone OTP verification
-3. Role selection (Employer)
-4. Business signup + proof upload
-5. Wait for approval
-6. Post job (2-3 min form)
-7. Job goes to moderation
-8. View applicants
-9. Call/WhatsApp candidates
-10. Mark as hired
-
-### Worker Flow
-1. Language selection
-2. Phone OTP verification
-3. Role selection (Worker)
-4. Profile creation (skills, experience, availability)
-5. Optional: Record voice intro
-6. Browse jobs near me
-7. Apply with one click OR call directly
-8. Track application status
-9. Confirm call received
-
-### Admin Flow
-1. View pending employer verifications
-2. Review business proofs
-3. Approve/reject employers
-4. Review job postings
-5. Check for scam indicators
-6. Handle reports
-7. Ban/warn users if needed
-
-## 🎯 Target Job Categories
-
-1. **Delivery** - Bike/On-foot delivery
-2. **Driver** - Car/Bike/Auto
-3. **Helper** - Shop helper, office peon
-4. **Mechanic** - Garage worker, technician
-5. **Electrician** - Electrical work
-6. **Plumber** - Plumbing work
-7. **Cook** - Restaurant, home cooking
-8. **Waiter** - Restaurant staff
-9. **Cleaner** - Housekeeping, office cleaning
-10. **Security** - Security guard
-11. **Sales** - Shop sales person
-12. **Factory Worker** - Manufacturing labor
-
-## 🚫 What We Don't Allow
-
-❌ Resume-based hiring
-❌ English-only interface
-❌ Unverified employers posting jobs
-❌ Agency/MLM disguised as jobs
-❌ Hidden salary information
-❌ Complex multi-step forms
-❌ Jobs without clear location
-❌ Discrimination based on caste/gender/religion
-
-## 🔮 Roadmap
-
-### Phase 1 - MVP (Current)
-- [x] Project setup & structure
-- [x] Type definitions & schema
-- [x] Multi-language support
-- [x] Authentication UI (Phone OTP)
-- [ ] Employer signup & verification
-- [ ] Worker signup & profile
-- [ ] Job posting form
-- [ ] Job discovery & apply
-- [ ] Admin dashboard
-
-### Phase 2 - Core Features
-- [ ] Backend API integration
-- [ ] Real SMS OTP integration
-- [ ] File upload (business proof, photos)
-- [ ] Voice recording for worker intro
-- [ ] Google Maps integration
-- [ ] WhatsApp deep linking
-- [ ] Push notifications (SMS)
-
-### Phase 3 - Trust & Safety
-- [ ] Advanced fraud detection
-- [ ] Rating system
-- [ ] Review system
-- [ ] Employer responsiveness tracking
-- [ ] Worker reliability scoring
-- [ ] Automated scam detection
-
-### Phase 4 - Scale
-- [ ] Multiple cities
-- [ ] Regional languages (Marathi, Tamil, etc.)
-- [ ] Analytics dashboard
-- [ ] Performance optimization
-- [ ] Mobile app (React Native)
-
-### Phase 5 - Monetization
-- [ ] Paid job postings (₹99-499)
-- [ ] Featured listings
-- [ ] Subscription plans
-- [ ] City franchise model
-
-## 📈 Success Metrics
-
-- **Employer Side**: Job post → hire rate
-- **Worker Side**: Application → interview call rate
-- **Platform**: Response time, verification turnaround
-- **Trust**: Report rate, ban rate, quality score
-
-## 🤝 Contributing
-
-This is a private project. For questions or suggestions:
-- Create an issue
-- Submit a pull request
-
-## 📄 License
-
-Proprietary - All rights reserved
-
-## 🙏 Acknowledgments
-
-Inspired by the real needs of:
-- Kirana shop owners in tier 2 cities
-- Daily wage workers seeking local jobs
-- The gap in hyperlocal job marketplaces
-
----
-
-**Built with ❤️ for Bharat's local workforce**
+The service worker never handles `/api`, `/health` or `/ready`, and it shows a "new version" prompt after each deploy.

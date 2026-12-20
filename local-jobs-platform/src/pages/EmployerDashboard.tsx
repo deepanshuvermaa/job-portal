@@ -1,124 +1,126 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
-import { Card } from '../components/shared/Card';
-import { Button } from '../components/shared/Button';
-import { getEmployerJobs } from '../services/jobs';
-import { getEmployerProfile } from '../services/profiles';
-import { useAppStore } from '../store/appStore';
-import { useAuthStore } from '../store/authStore';
+import { Briefcase, CalendarDays, ChevronRight, Coins, Plus, Search } from 'lucide-react';
+import { ButtonLink, Card, EmptyState, ErrorState, PageHeader, Skeleton, SkeletonList, StatusBadge } from '../shared/ui';
+import { useI18n } from '../shared/lib/i18n';
+import { employerJobCounts, useEmployerJobs } from '../features/jobs/api';
+import { useEmployerProfile } from '../features/employer/api';
+import { useCredits } from '../features/payments/api';
+import { useBillingStatus } from '../features/payments/billingStatus';
+import { ProfileCompletionCard } from '../features/profile/components/ProfileCompletionCard';
+import { VerificationStatusNotice } from '../features/profile/components/VerificationStatusNotice';
+
+const Stat: React.FC<{ label: string; value: React.ReactNode; to?: string; linkLabel?: string }> = ({ label, value, to, linkLabel }) => (
+  <Card className="p-4">
+    <p className="text-base text-gray-700">{label}</p>
+    <div className="mt-1 text-2xl font-semibold text-gray-900">{value}</div>
+    {to && linkLabel && (
+      <Link to={to} className="mt-1 inline-flex min-h-[44px] items-center text-base font-semibold text-primary-700">
+        {linkLabel}
+      </Link>
+    )}
+  </Card>
+);
+
+const SHORTCUTS = [
+  { to: '/employer/browse-workers', key: 'employerDashboard.findWorkers', icon: Search },
+  { to: '/employer/interviews', key: 'employerDashboard.interviews', icon: CalendarDays },
+  { to: '/employer/pricing', key: 'employerDashboard.plans', icon: Coins },
+] as const;
 
 export const EmployerDashboard: React.FC = () => {
-  const { language } = useAppStore();
-  const { logout } = useAuthStore();
-  const [loading, setLoading] = useState(true);
-  const [jobs, setJobs] = useState<any[]>([]);
-  const [profile, setProfile] = useState<any>(null);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    let active = true;
-    const load = async () => {
-      setLoading(true);
-      try {
-        const [jobsData, profileData] = await Promise.all([
-          getEmployerJobs(),
-          getEmployerProfile(),
-        ]);
-        if (active) {
-          setJobs(jobsData || []);
-          setProfile(profileData);
-        }
-      } catch (err: any) {
-        if (active) setError(err?.response?.data?.error || 'Failed to load dashboard');
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-
-    load();
-    return () => {
-      active = false;
-    };
-  }, []);
+  const { t } = useI18n();
+  const jobs = useEmployerJobs();
+  const profile = useEmployerProfile();
+  const { employerPays } = useBillingStatus();
+  const credits = useCredits(employerPays);
+  const list = jobs.data?.items ?? [];
+  // Over every job, not just the first page (CONTRACTS A38).
+  const counts = employerJobCounts(jobs.data);
+  const name = profile.data?.business_name;
 
   return (
-    <div className="min-h-screen bg-gray-50 px-4 py-8 pb-24">
-      <div className="max-w-5xl mx-auto space-y-6">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">
-              {language === 'hi' ? 'डैशबोर्ड' : 'Dashboard'}
-            </h1>
-            <p className="text-lg text-gray-600">
-              {language === 'hi'
-                ? `नमस्ते${profile?.business_name ? ` ${profile.business_name}` : ''}`
-                : `Welcome${profile?.business_name ? `, ${profile.business_name}` : ''}`}
-            </p>
-          </div>
-          <div className="flex gap-3">
-            <Link to="/employer/post-job">
-              <Button variant="primary" size="lg">
-                {language === 'hi' ? 'नौकरी पोस्ट करें' : 'Post a Job'}
-              </Button>
-            </Link>
-            <button
-              onClick={logout}
-              className="px-4 py-2 text-sm text-red-600 border border-red-200 rounded-lg hover:bg-red-50 min-h-[48px]"
-            >
-              {language === 'hi' ? 'लॉगआउट' : 'Logout'}
-            </button>
-          </div>
+    <div className="min-h-screen bg-gray-50 pb-nav">
+      <PageHeader title={t('employerDashboard.title')} showBack={false} />
+      <div className="mx-auto max-w-3xl space-y-5 px-4 py-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-xl font-semibold text-gray-900">
+            {name ? t('employerDashboard.greeting', { name }) : t('employerDashboard.greetingNoName')}
+          </p>
+          {profile.data?.verification_status && <StatusBadge kind="verification" status={profile.data.verification_status} size="sm" />}
         </div>
 
-        {error && (
-          <div className="p-3 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg">
-            {error}
-          </div>
-        )}
+        <ButtonLink to="/employer/post-job" size="xl" fullWidth icon={<Plus className="h-5 w-5" aria-hidden="true" />}>
+          {t('employerDashboard.postJob')}
+        </ButtonLink>
+        <VerificationStatusNotice kind="employer" profile={profile.data} />
+        {profile.data && <ProfileCompletionCard kind="employer" completion={profile.data.completion} />}
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Card>
-            <h2 className="text-sm text-gray-500">Total Jobs</h2>
-            <p className="text-2xl font-bold text-gray-900">{jobs.length}</p>
-          </Card>
-          <Card>
-            <h2 className="text-sm text-gray-500">Verification Status</h2>
-            <p className="text-2xl font-bold text-gray-900 capitalize">{profile?.verification_status || 'pending'}</p>
-          </Card>
-          <Card>
-            <h2 className="text-sm text-gray-500">Total Applications</h2>
-            <p className="text-2xl font-bold text-gray-900">
-              {jobs.reduce((sum, job) => sum + (job.applications_count || 0), 0)}
-            </p>
-          </Card>
-        </div>
-
-        <Card>
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold text-gray-900">Recent Jobs</h2>
-            <Link to="/employer/jobs" className="text-sm text-primary-600">View all</Link>
-          </div>
-
-          {loading ? (
-            <p className="text-gray-500">Loading jobs...</p>
-          ) : jobs.length === 0 ? (
-            <p className="text-gray-500">No jobs posted yet.</p>
-          ) : (
-            <div className="space-y-3">
-              {jobs.slice(0, 5).map((job) => (
-                <div key={job.id} className="border rounded-lg p-3 flex items-center justify-between">
-                  <div>
-                    <p className="font-semibold text-gray-900">{job.title}</p>
-                    <p className="text-sm text-gray-500">{job.city} ? {job.status}</p>
-                  </div>
-                  <Link to={`/employer/jobs/${job.id}/applications`} className="text-sm text-primary-600">
-                    View applications
-                  </Link>
-                </div>
-              ))}
-            </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <Stat label={t('employerDashboard.openJobs')} value={jobs.isPending ? <Skeleton className="h-7 w-10" /> : counts.open ?? 0} />
+          <Stat label={t('employerDashboard.awaitingApproval')} value={jobs.isPending ? <Skeleton className="h-7 w-10" /> : counts.draft ?? 0} />
+          {employerPays && (
+            <Stat
+              label={t('employerDashboard.creditsLeft')}
+              value={credits.data ? credits.data.credits_remaining : <Skeleton className="h-7 w-10" />}
+              to="/employer/pricing"
+              linkLabel={t('employerDashboard.buyCredits')}
+            />
           )}
-        </Card>
+        </div>
+
+        <section aria-labelledby="recent-jobs">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 id="recent-jobs" className="text-lg font-semibold text-gray-900">{t('employerDashboard.recentJobs')}</h2>
+            {list.length > 0 && (
+              <Link to="/employer/jobs" className="inline-flex min-h-[44px] items-center text-base font-semibold text-primary-700">
+                {t('employerDashboard.seeAll')}
+              </Link>
+            )}
+          </div>
+          {jobs.isPending && <SkeletonList count={2} />}
+          {jobs.isError && <ErrorState compact error={jobs.error} title={t('employerDashboard.loadError')} onRetry={() => jobs.refetch()} />}
+          {jobs.isSuccess && list.length === 0 && (
+            <Card>
+              <EmptyState icon={Briefcase} title={t('employerDashboard.noJobs')} description={t('employerDashboard.noJobsHint')} />
+            </Card>
+          )}
+          <ul className="space-y-2">
+            {list.slice(0, 5).map((job) => (
+              <li key={job.id}>
+                <Link
+                  to={`/employer/jobs/${job.id}/applications`}
+                  className="flex min-h-[64px] items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-4 hover:border-primary-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-base font-semibold text-gray-900">{job.title}</span>
+                    <span className="block text-base text-gray-700">{job.city}</span>
+                  </span>
+                  <span className="flex shrink-0 items-center gap-2">
+                    <StatusBadge kind="job" status={job.status} size="sm" />
+                    <ChevronRight className="h-5 w-5 text-gray-500" aria-hidden="true" />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section aria-labelledby="shortcuts">
+          <h2 id="shortcuts" className="mb-2 text-lg font-semibold text-gray-900">{t('employerDashboard.quickLinks')}</h2>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            {SHORTCUTS.map(({ to, key, icon: Icon }) => (
+              <Link
+                key={to}
+                to={to}
+                className="flex min-h-[56px] items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 text-base font-semibold text-gray-900 hover:border-primary-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+              >
+                <Icon className="h-5 w-5 text-primary-600" aria-hidden="true" />
+                {t(key)}
+              </Link>
+            ))}
+          </div>
+        </section>
       </div>
     </div>
   );

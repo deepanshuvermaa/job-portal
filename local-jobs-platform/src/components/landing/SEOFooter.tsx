@@ -55,7 +55,7 @@ export const SEOFooter: React.FC = () => {
                 Connecting local workers with local jobs
               </p>
               <p className="text-sm text-gray-600 mt-3">&copy; 2024 LocalJobs. All rights reserved.</p>
-              <a href="/local-job-portal/admin/login" className="text-xs text-gray-700 hover:text-gray-400 mt-2 inline-block">Admin</a>
+              <a href={`${import.meta.env.BASE_URL}admin/login`} className="text-xs text-gray-700 hover:text-gray-400 mt-2 inline-block">Admin</a>
             </div>
           </div>
         </div>

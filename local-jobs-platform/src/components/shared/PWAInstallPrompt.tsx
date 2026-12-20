@@ -1,76 +1,67 @@
 import React, { useEffect, useState } from 'react';
-import { X, Download } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
+import { Download, X } from 'lucide-react';
+import { useI18n } from '../../shared/lib/i18n';
+import { isAppRoute } from '../../app/navigation';
 
 const DISMISS_KEY = 'pwa-install-dismissed';
 const DISMISS_DAYS = 7;
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
+const dismissedRecently = () => {
+  const dismissed = Number(localStorage.getItem(DISMISS_KEY) ?? 0);
+  return Date.now() - dismissed < DISMISS_DAYS * 24 * 60 * 60 * 1000;
+};
+
+/** Offered on signed-in app screens on phones only, never over the landing page. */
 const PWAInstallPrompt: React.FC = () => {
-  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
-  const [visible, setVisible] = useState(false);
+  const { t } = useI18n();
+  const { pathname } = useLocation();
+  const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
 
   useEffect(() => {
-    // Only show on mobile
-    if (window.innerWidth >= 768) return;
-
-    // Check if dismissed recently
-    const dismissed = localStorage.getItem(DISMISS_KEY);
-    if (dismissed) {
-      const dismissedAt = parseInt(dismissed, 10);
-      if (Date.now() - dismissedAt < DISMISS_DAYS * 24 * 60 * 60 * 1000) {
-        return;
-      }
-    }
-
-    const handler = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e);
-      setVisible(true);
+    if (window.innerWidth >= 768 || dismissedRecently()) return;
+    const handler = (event: Event) => {
+      event.preventDefault();
+      setDeferred(event as BeforeInstallPromptEvent);
     };
-
-    window.addEventListener('beforeinstallprompt', handler as EventListener);
-    return () => window.removeEventListener('beforeinstallprompt', handler as EventListener);
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
   }, []);
 
-  const handleInstall = async () => {
-    if (!deferredPrompt) return;
-    deferredPrompt.prompt();
-    const result = await deferredPrompt.userChoice;
-    if (result.outcome === 'accepted') {
-      setVisible(false);
-    }
-    setDeferredPrompt(null);
+  if (!deferred || !isAppRoute(pathname)) return null;
+
+  const install = async () => {
+    await deferred.prompt();
+    await deferred.userChoice;
+    setDeferred(null);
   };
 
-  const handleDismiss = () => {
-    setVisible(false);
+  const dismiss = () => {
     localStorage.setItem(DISMISS_KEY, Date.now().toString());
+    setDeferred(null);
   };
-
-  if (!visible) return null;
 
   return (
-    <div className="fixed top-0 left-0 right-0 z-[70] bg-blue-600 text-white px-4 py-3 shadow-lg safe-area-top">
-      <div className="flex items-center justify-between max-w-lg mx-auto gap-3">
-        <div className="flex items-center gap-2 flex-1 min-w-0">
-          <Download size={18} className="flex-shrink-0" />
-          <p className="text-sm font-medium truncate">
-            Install LocalJobs for a better experience
-          </p>
-        </div>
-        <div className="flex items-center gap-2 flex-shrink-0">
-          <button
-            onClick={handleInstall}
-            className="px-3 py-1.5 bg-white text-blue-600 text-sm font-semibold rounded-lg hover:bg-blue-50 transition-colors"
-          >
-            Install
-          </button>
-          <button
-            onClick={handleDismiss}
-            className="p-1 hover:bg-blue-500 rounded transition-colors"
-          >
-            <X size={18} />
-          </button>
-        </div>
+    <div role="region" aria-label={t('ui.installTitle')} className="fixed inset-x-0 top-0 z-[70] bg-primary-700 px-4 py-2 text-white shadow-lg">
+      <div className="mx-auto flex max-w-lg items-center gap-3">
+        <Download className="h-5 w-5 shrink-0" aria-hidden="true" />
+        <p className="min-w-0 flex-1 text-base">{t('ui.installTitle')}</p>
+        <button type="button" onClick={install} className="min-h-[44px] rounded-lg bg-white px-4 text-base font-semibold text-primary-700">
+          {t('ui.install')}
+        </button>
+        <button
+          type="button"
+          onClick={dismiss}
+          aria-label={t('ui.close')}
+          className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-primary-600"
+        >
+          <X className="h-5 w-5" aria-hidden="true" />
+        </button>
       </div>
     </div>
   );

@@ -1,5 +1,11 @@
 import type { JobCategory } from '../types';
 
+/**
+ * Kinds of work a worker can pick, at signup and in profile edit. The server's LIMITS.WORKER_SKILLS_MAX is the
+ * rule and refuses to grow the list past it; this copy only lets the chip picker stop at once.
+ */
+export const WORKER_SKILLS_MAX = 3;
+
 export const JOB_CATEGORIES: { value: JobCategory; label: string; labelHi: string }[] = [
   { value: 'delivery', label: 'Delivery', labelHi: 'डिलीवरी' },
   { value: 'driver', label: 'Driver', labelHi: 'ड्राइवर' },
@@ -46,13 +52,6 @@ export const EXPERIENCE_LEVELS = [
   { value: '5+', label: '5+ years', labelHi: '5+ वर्ष' },
 ];
 
-export const AVAILABILITY_OPTIONS = [
-  { value: 'full-time', label: 'Full Time', labelHi: 'फुल टाइम' },
-  { value: 'part-time', label: 'Part Time', labelHi: 'पार्ट टाइम' },
-  { value: 'night-shift', label: 'Night Shift', labelHi: 'नाइट शिफ्ट' },
-  { value: 'weekends', label: 'Weekends Only', labelHi: 'केवल वीकेंड' },
-];
-
 export const LANGUAGES = [
   { value: 'hindi', label: 'Hindi', labelHi: 'हिंदी' },
   { value: 'english', label: 'English', labelHi: 'अंग्रेज़ी' },
@@ -63,13 +62,6 @@ export const LANGUAGES = [
   { value: 'kannada', label: 'Kannada', labelHi: 'कन्नड़' },
   { value: 'bengali', label: 'Bengali', labelHi: 'बंगाली' },
   { value: 'punjabi', label: 'Punjabi', labelHi: 'पंजाबी' },
-];
-
-export const DISTANCE_OPTIONS = [
-  { value: 2, label: '2 km', labelHi: '2 किमी' },
-  { value: 5, label: '5 km', labelHi: '5 किमी' },
-  { value: 10, label: '10 km', labelHi: '10 किमी' },
-  { value: 20, label: '20 km', labelHi: '20 किमी' },
 ];
 
 export const REPORT_REASONS = [
@@ -99,20 +91,20 @@ export const DEPARTMENTS = [
 ];
 
 export const PERKS_BENEFITS = [
-  { value: 'paid_leaves', label: 'Paid Leaves', labelHi: 'सवेतन छुट्टी', icon: '🌴' },
-  { value: 'flexible_hours', label: 'Flexible Work Hours', labelHi: 'फ्लेक्सिबल टाइम', icon: '⏰' },
-  { value: 'sales_incentives', label: 'Sales Incentives', labelHi: 'सेल्स इन्सेंटिव', icon: '🎯' },
-  { value: 'joining_bonus', label: 'Joining Bonus', labelHi: 'ज्वाइनिंग बोनस', icon: '💰' },
-  { value: 'travel_allowance', label: 'Travel Allowance', labelHi: 'यात्रा भत्ता', icon: '✈️' },
-  { value: 'shift_allowance', label: 'Shift Allowance', labelHi: 'शिफ्ट भत्ता', icon: '🌙' },
-  { value: 'weekly_payout', label: 'Weekly Payout', labelHi: 'साप्ताहिक भुगतान', icon: '💵' },
-  { value: 'petrol_allowance', label: 'Petrol Allowance', labelHi: 'पेट्रोल भत्ता', icon: '⛽' },
-  { value: 'mobile_allowance', label: 'Mobile Allowance', labelHi: 'मोबाइल भत्ता', icon: '📱' },
-  { value: 'food_provided', label: 'Food Provided', labelHi: 'खाना मिलेगा', icon: '🍛' },
-  { value: 'accommodation', label: 'Accommodation', labelHi: 'रहने की व्यवस्था', icon: '🏠' },
-  { value: 'pf_esi', label: 'PF / ESI', labelHi: 'PF / ESI', icon: '🏦' },
-  { value: 'medical_insurance', label: 'Medical Insurance', labelHi: 'मेडिकल बीमा', icon: '🏥' },
-  { value: 'overtime_pay', label: 'Overtime Pay', labelHi: 'ओवरटाइम पे', icon: '💪' },
+  { value: 'paid_leaves', label: 'Paid Leaves', labelHi: 'सवेतन छुट्टी' },
+  { value: 'flexible_hours', label: 'Flexible Work Hours', labelHi: 'फ्लेक्सिबल टाइम' },
+  { value: 'sales_incentives', label: 'Sales Incentives', labelHi: 'सेल्स इन्सेंटिव' },
+  { value: 'joining_bonus', label: 'Joining Bonus', labelHi: 'ज्वाइनिंग बोनस' },
+  { value: 'travel_allowance', label: 'Travel Allowance', labelHi: 'यात्रा भत्ता' },
+  { value: 'shift_allowance', label: 'Shift Allowance', labelHi: 'शिफ्ट भत्ता' },
+  { value: 'weekly_payout', label: 'Weekly Payout', labelHi: 'साप्ताहिक भुगतान' },
+  { value: 'petrol_allowance', label: 'Petrol Allowance', labelHi: 'पेट्रोल भत्ता' },
+  { value: 'mobile_allowance', label: 'Mobile Allowance', labelHi: 'मोबाइल भत्ता' },
+  { value: 'food_provided', label: 'Food Provided', labelHi: 'खाना मिलेगा' },
+  { value: 'accommodation', label: 'Accommodation', labelHi: 'रहने की व्यवस्था' },
+  { value: 'pf_esi', label: 'PF / ESI', labelHi: 'PF / ESI' },
+  { value: 'medical_insurance', label: 'Medical Insurance', labelHi: 'मेडिकल बीमा' },
+  { value: 'overtime_pay', label: 'Overtime Pay', labelHi: 'ओवरटाइम पे' },
 ];
 
 export const QUALIFICATION_OPTIONS = [
@@ -128,7 +120,3 @@ export const GENDER_OPTIONS = [
   { value: 'male', label: 'Male Only', labelHi: 'केवल पुरुष' },
   { value: 'female', label: 'Female Only', labelHi: 'केवल महिला' },
 ];
-
-export const MAX_APPLICATIONS_PER_DAY = 10;
-export const JOB_EXPIRY_DAYS = 30;
-export const DEFAULT_MAX_DISTANCE_KM = 10;
