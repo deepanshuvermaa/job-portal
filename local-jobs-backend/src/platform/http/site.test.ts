@@ -87,6 +87,13 @@ describe('mountSite', () => {
     expect(SITE_CSP).not.toMatch(/API_ORIGIN|undefined|\{\$/);
   });
 
+  it('allows the Pulse tracker script and its collector', () => {
+    const pulse = 'https://pulse-analytics-production-8bfd.up.railway.app';
+    const directive = (name: string) => SITE_CSP.split('; ').find((part) => part.startsWith(name)) || '';
+    expect(directive('script-src')).toContain(pulse);
+    expect(directive('connect-src')).toContain(pulse);
+  });
+
   it('serves deep links with the shell and no-cache', async () => {
     for (const p of ['/jobs/123', '/employer/dashboard', '/no-such-page']) {
       const res = await request(app()).get(p);

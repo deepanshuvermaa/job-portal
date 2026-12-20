@@ -19,13 +19,13 @@ import { logger } from '../logger';
 /** The old Caddyfile's CSP, minus {$API_ORIGIN}: the API is same-origin now, so 'self' covers it. */
 export const SITE_CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com https://connect.facebook.net https://www.google.com https://www.gstatic.com https://apis.google.com https://checkout.razorpay.com blob:",
+  "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com https://connect.facebook.net https://www.google.com https://www.gstatic.com https://apis.google.com https://checkout.razorpay.com https://pulse-analytics-production-8bfd.up.railway.app blob:",
   "worker-src 'self' blob:",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
   "img-src 'self' data: https: blob:",
   "media-src 'self' blob: https://d8j0ntlcm91z4.cloudfront.net https://res.cloudinary.com",
-  "connect-src 'self' https://www.google-analytics.com https://*.googleapis.com https://securetoken.googleapis.com https://identitytoolkit.googleapis.com https://www.google.com https://www.gstatic.com https://firebaseinstallations.googleapis.com https://content-firebaseappcheck.googleapis.com https://api.razorpay.com https://lumberjack.razorpay.com https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io",
+  "connect-src 'self' https://www.google-analytics.com https://*.googleapis.com https://securetoken.googleapis.com https://identitytoolkit.googleapis.com https://www.google.com https://www.gstatic.com https://firebaseinstallations.googleapis.com https://content-firebaseappcheck.googleapis.com https://api.razorpay.com https://lumberjack.razorpay.com https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io https://pulse-analytics-production-8bfd.up.railway.app",
   "frame-src 'self' https://www.google.com https://recaptcha.google.com https://www.recaptcha.net https://*.firebaseapp.com https://api.razorpay.com https://checkout.razorpay.com",
   "frame-ancestors 'self'",
   "base-uri 'self'",
