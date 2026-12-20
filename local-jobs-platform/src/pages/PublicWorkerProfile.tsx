@@ -1,160 +1,101 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { useParams } from 'react-router-dom';
-import { Card } from '../components/shared/Card';
-import { VerificationBadge } from '../components/shared/VerificationBadge';
+import { Briefcase, Lock, MapPin, SearchX, User } from 'lucide-react';
+import { Card, EmptyState, ErrorState, PageHeader, SkeletonList, StatusBadge } from '../shared/ui';
+import { useI18n } from '../shared/lib/i18n';
+import { getApiErrorCode } from '../shared/lib/apiError';
 import { RatingStars } from '../components/shared/RatingStars';
-import { getPublicWorkerProfile } from '../services/publicProfiles';
-import { User, MapPin, Briefcase, FileText } from 'lucide-react';
+import { usePublicWorker, type PublicWorker } from '../features/profiles/api';
+import { UnlockContact } from '../features/unlocks/components/UnlockContact';
+import { ReportLink } from '../features/profiles/components/ReportLink';
+import { sizedImageUrl } from '../shared/lib/imageUrl';
+
+const ContactSection: React.FC<{ workerId: string; phone: string | null }> = ({ workerId, phone }) => {
+  const { t } = useI18n();
+  return (
+    <section className="mt-5 border-t border-gray-100 pt-4">
+      <h2 className="mb-2 text-lg font-semibold text-gray-900">{t('publicProfile.contact')}</h2>
+      <UnlockContact workerId={workerId} knownPhone={phone} />
+    </section>
+  );
+};
+
+const WorkerSummary: React.FC<{ worker: PublicWorker; workerId: string }> = ({ worker, workerId }) => {
+  const { t } = useI18n();
+  return (
+    <Card>
+      <div className="flex items-start gap-4">
+        {worker.photo_url ? (
+          <img src={sizedImageUrl(worker.photo_url, 80)} alt="" width={80} height={80} className="h-20 w-20 rounded-full border border-gray-200 object-cover" />
+        ) : (
+          <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gray-100" aria-hidden="true">
+            <User className="h-10 w-10 text-gray-500" />
+          </div>
+        )}
+        <div className="min-w-0 flex-1">
+          <h1 className="text-2xl font-semibold text-gray-900">{worker.full_name}</h1>
+          {worker.verification_status === 'approved' && <StatusBadge kind="verification" status="approved" size="sm" className="mt-1" />}
+          {worker.city && (
+            <p className="mt-2 flex items-center gap-1.5 text-base text-gray-700">
+              <MapPin className="h-4 w-4" aria-hidden="true" />
+              {[worker.city, worker.state].filter(Boolean).join(', ')}
+            </p>
+          )}
+          <p className="mt-1 flex items-center gap-1.5 text-base text-gray-700">
+            <Briefcase className="h-4 w-4" aria-hidden="true" />
+            {t('publicProfile.experience', { count: worker.experience_years ?? 0 })}
+          </p>
+          <div className="mt-2 flex items-center gap-3 text-base text-gray-700">
+            <RatingStars rating={worker.average_rating || 0} readonly showNumber />
+            <span>{t('publicProfile.reviews', { count: worker.total_ratings ?? 0 })}</span>
+          </div>
+        </div>
+      </div>
+      {worker.bio && (
+        <section className="mt-5">
+          <h2 className="text-lg font-semibold text-gray-900">{t('publicProfile.about')}</h2>
+          <p className="mt-1 text-base text-gray-800">{worker.bio}</p>
+        </section>
+      )}
+      {worker.skills && worker.skills.length > 0 && (
+        <section className="mt-5">
+          <h2 className="text-lg font-semibold text-gray-900">{t('publicProfile.skills')}</h2>
+          <ul className="mt-2 flex flex-wrap gap-2">
+            {worker.skills.map((skill) => (
+              <li key={skill} className="rounded-lg bg-gray-100 px-3 py-1 text-base text-gray-800">{skill}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <ContactSection workerId={workerId} phone={worker.phone} />
+      <div className="mt-3 border-t border-gray-100 pt-2">
+        <ReportLink to={`/report/user/${workerId}`} label={t('publicProfile.reportWorker')} />
+      </div>
+    </Card>
+  );
+};
 
 export const PublicWorkerProfile: React.FC = () => {
   const { workerId } = useParams<{ workerId: string }>();
-  const [profile, setProfile] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    if (workerId) {
-      loadProfile();
-    }
-  }, [workerId]);
-
-  const loadProfile = async () => {
-    setLoading(true);
-    try {
-      const data = await getPublicWorkerProfile(workerId!);
-      setProfile(data);
-    } catch (err: any) {
-      setError('Worker profile not accessible. You can only view profiles of workers you have shortlisted.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-gray-50 px-4 py-8">
-        <div className="max-w-4xl mx-auto">
-          <p className="text-gray-500">Loading...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (error || !profile) {
-    return (
-      <div className="min-h-screen bg-gray-50 px-4 py-8">
-        <div className="max-w-4xl mx-auto">
-          <Card>
-            <p className="text-gray-500">{error || 'Profile not found'}</p>
-          </Card>
-        </div>
-      </div>
-    );
-  }
+  const { t } = useI18n();
+  const worker = usePublicWorker(workerId);
+  const code = worker.isError ? getApiErrorCode(worker.error) : null;
 
   return (
-    <div className="min-h-screen bg-gray-50 px-4 py-8">
-      <div className="max-w-4xl mx-auto space-y-6">
-        <Card>
-          <div className="flex items-start gap-6">
-            <div className="flex-shrink-0">
-              {profile.profile_photo_url || profile.photo_url ? (
-                <img
-                  src={profile.profile_photo_url || profile.photo_url}
-                  alt={profile.full_name}
-                  className="w-24 h-24 rounded-full object-cover border-2 border-gray-200"
-                />
-              ) : (
-                <div className="w-24 h-24 rounded-full bg-gray-200 flex items-center justify-center">
-                  <User size={48} className="text-gray-400" />
-                </div>
-              )}
-            </div>
-
-            <div className="flex-1">
-              <div className="flex items-center gap-3 mb-2">
-                <h1 className="text-3xl font-bold text-gray-900">{profile.full_name}</h1>
-                <VerificationBadge isVerified={profile.user?.is_verified} />
-              </div>
-
-              <div className="flex items-center gap-2 text-gray-500 mb-3">
-                <MapPin size={18} />
-                {profile.city}, {profile.state || 'India'}
-              </div>
-
-              <div className="flex items-center gap-4 mb-3">
-                <div>
-                  <RatingStars rating={profile.average_rating || 0} readonly showNumber />
-                </div>
-                <span className="text-sm text-gray-500">
-                  {profile.total_ratings || 0} reviews
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2 text-sm text-gray-600">
-                <Briefcase size={16} />
-                {profile.experience_years || 0} years experience
-              </div>
-            </div>
-          </div>
-
-          {profile.bio && (
-            <div className="mt-6">
-              <h2 className="text-lg font-semibold text-gray-900 mb-2">About</h2>
-              <p className="text-gray-700">{profile.bio}</p>
-            </div>
-          )}
-
-          {profile.skills && profile.skills.length > 0 && (
-            <div className="mt-6">
-              <h2 className="text-lg font-semibold text-gray-900 mb-3">Skills</h2>
-              <div className="flex flex-wrap gap-2">
-                {profile.skills.map((skill: string, idx: number) => (
-                  <span
-                    key={idx}
-                    className="px-3 py-1 bg-blue-100 text-blue-700 text-sm rounded-lg"
-                  >
-                    {skill}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div className="mt-6 pt-6 border-t">
-            <h2 className="text-lg font-semibold text-gray-900 mb-3">Contact</h2>
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-              <p className="text-sm text-blue-900 font-medium mb-2">
-                🔒 Contact Information Protected
-              </p>
-              <p className="text-sm text-blue-700">
-                Phone numbers are hidden for privacy. Contact details will be revealed after:
-              </p>
-              <ul className="text-sm text-blue-700 mt-2 ml-4 list-disc">
-                <li>You shortlist this worker from your job applications</li>
-                <li>Admin approves the connection request</li>
-              </ul>
-              <p className="text-xs text-blue-600 mt-3">
-                This protects both parties from spam and ensures genuine connections.
-              </p>
-            </div>
-          </div>
-
-          {profile.resume_url && (
-            <div className="mt-6 pt-6 border-t">
-              <h2 className="text-lg font-semibold text-gray-900 mb-3">Documents</h2>
-              <a
-                href={profile.resume_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200"
-              >
-                <FileText size={18} />
-                Download Resume
-              </a>
-            </div>
-          )}
-        </Card>
+    <div className="min-h-screen bg-gray-50 pb-nav">
+      <PageHeader title={worker.data?.full_name ?? ''} backTo="/employer/jobs" />
+      <div className="max-w-3xl mx-auto px-4 py-5">
+        {worker.isPending && <SkeletonList count={2} />}
+        {code === 'FORBIDDEN' && (
+          <EmptyState icon={Lock} title={t('publicProfile.workerLocked')} action={{ label: t('publicProfile.backToApplicants'), to: '/employer/jobs' }} />
+        )}
+        {code === 'NOT_FOUND' && (
+          <EmptyState icon={SearchX} title={t('publicProfile.workerNotFound')} action={{ label: t('publicProfile.backToApplicants'), to: '/employer/jobs' }} />
+        )}
+        {worker.isError && code !== 'FORBIDDEN' && code !== 'NOT_FOUND' && (
+          <ErrorState error={worker.error} title={t('publicProfile.loadError')} onRetry={() => worker.refetch()} />
+        )}
+        {worker.data && workerId && <WorkerSummary worker={worker.data} workerId={workerId} />}
       </div>
     </div>
   );

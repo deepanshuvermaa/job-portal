@@ -1,10 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, MapPin, Shield, Zap, Users, Briefcase, Phone, Search, Check, Star, Clock } from 'lucide-react';
+import {
+  ArrowRight, MapPin, Shield, Zap, Users, Briefcase, Phone, Search, Check, Star, Clock,
+  Bike, Car, Wrench, HandHelping, ShieldCheck, ChefHat, ShowerHead, Store, SprayCan, Scissors, PaintRoller,
+} from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 import CityAutocomplete from '../components/shared/CityAutocomplete';
 import { JOB_CATEGORIES } from '../utils/constants';
-import { EmployerLogos } from '../components/landing/EmployerLogos';
+import { WorkTypesStrip } from '../components/landing/WorkTypesStrip';
 import { TestimonialsSection } from '../components/landing/TestimonialsSection';
 import { FAQSection } from '../components/landing/FAQSection';
 import { SEOFooter } from '../components/landing/SEOFooter';
@@ -447,28 +450,31 @@ export const LandingPage: React.FC = () => {
 
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 sm:gap-5">
             {[
-              { hi: 'डिलीवरी', en: 'Delivery', icon: '🛵' },
-              { hi: 'ड्राइवर', en: 'Driver', icon: '🚗' },
-              { hi: 'मैकेनिक', en: 'Mechanic', icon: '🔧' },
-              { hi: 'हेल्पर', en: 'Helper', icon: '🤝' },
-              { hi: 'सुरक्षा गार्ड', en: 'Security', icon: '🛡️' },
-              { hi: 'रसोइया', en: 'Cook', icon: '👨‍🍳' },
-              { hi: 'इलेक्ट्रीशियन', en: 'Electrician', icon: '⚡' },
-              { hi: 'प्लंबर', en: 'Plumber', icon: '🔩' },
-              { hi: 'सेल्स', en: 'Sales', icon: '🏪' },
-              { hi: 'सफाई कर्मी', en: 'Cleaner', icon: '🧹' },
-              { hi: 'दर्जी', en: 'Tailor', icon: '🧵' },
-              { hi: 'पेंटर', en: 'Painter', icon: '🎨' },
+              { hi: 'डिलीवरी', en: 'Delivery', Icon: Bike },
+              { hi: 'ड्राइवर', en: 'Driver', Icon: Car },
+              { hi: 'मैकेनिक', en: 'Mechanic', Icon: Wrench },
+              { hi: 'हेल्पर', en: 'Helper', Icon: HandHelping },
+              { hi: 'सुरक्षा गार्ड', en: 'Security', Icon: ShieldCheck },
+              { hi: 'रसोइया', en: 'Cook', Icon: ChefHat },
+              { hi: 'इलेक्ट्रीशियन', en: 'Electrician', Icon: Zap },
+              { hi: 'प्लंबर', en: 'Plumber', Icon: ShowerHead },
+              { hi: 'सेल्स', en: 'Sales', Icon: Store },
+              { hi: 'सफाई कर्मी', en: 'Cleaner', Icon: SprayCan },
+              { hi: 'दर्जी', en: 'Tailor', Icon: Scissors },
+              { hi: 'पेंटर', en: 'Painter', Icon: PaintRoller },
             ].map((cat, i) => (
               <ScrollReveal key={i} delay={i * 50}>
-                <div
+                <button
+                  type="button"
                   onClick={() => navigate('/auth/phone')}
-                  className="bg-white rounded-xl p-5 sm:p-6 text-center border border-gray-100 hover:border-blue-300 hover:shadow-lg transition-all cursor-pointer"
+                  className="w-full bg-white rounded-xl p-5 sm:p-6 text-center border border-gray-100 hover:border-blue-300 hover:shadow-lg transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
-                  <div className="text-4xl sm:text-5xl mb-3">{cat.icon}</div>
-                  <div className="text-xl sm:text-2xl font-bold text-gray-900">{cat.hi}</div>
-                  <div className="text-base sm:text-lg text-gray-500">{cat.en}</div>
-                </div>
+                  <span className="mx-auto mb-3 flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                    <cat.Icon className="h-7 w-7 sm:h-8 sm:w-8" strokeWidth={1.75} aria-hidden="true" />
+                  </span>
+                  <span className="block text-xl sm:text-2xl font-bold text-gray-900">{cat.hi}</span>
+                  <span className="block text-base sm:text-lg text-gray-500">{cat.en}</span>
+                </button>
               </ScrollReveal>
             ))}
           </div>
@@ -523,7 +529,7 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* ═══════════════════ EMPLOYER LOGOS ═══════════════════ */}
-      <EmployerLogos />
+      <WorkTypesStrip />
 
       {/* ═══════════════════ TESTIMONIALS ═══════════════════ */}
       <TestimonialsSection />

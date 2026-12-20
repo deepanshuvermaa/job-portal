@@ -3,20 +3,19 @@ node_modules/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-package-lock.json
-yarn.lock
 
 # Build outputs
 dist/
+dist-*/
 build/
+# The frontend's Vite plugin lives in local-jobs-platform/build/ and must be committed.
+!local-jobs-platform/build/
 *.log
 
 # Environment variables
-.env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env*
+!.env.example
+railway.env
 
 # OS files
 .DS_Store
@@ -35,3 +34,17 @@ Thumbs.db
 # Testing
 coverage/
 .nyc_output/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Build archives (deploys come from CI, never from zips)
+*.zip
+
+# Per-machine Claude Code settings; never shared.
+.claude/settings.local.json
+
+# Local code-intelligence indexes (graphify, Serena); generated per machine.
+graphify-out/
+.serena/

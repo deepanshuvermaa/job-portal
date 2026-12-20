@@ -1,108 +1,77 @@
-import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Card } from '../components/shared/Card';
-import { Button } from '../components/shared/Button';
+import React from 'react';
+import { Navigate } from 'react-router-dom';
+import { BadgeCheck, Clock, LayoutDashboard, Pencil, XCircle } from 'lucide-react';
+import { ButtonLink, Card } from '../shared/ui';
 import { useAuthStore } from '../store/authStore';
-import { getWorkerProfile } from '../services/profiles';
-import { getEmployerProfile } from '../services/profiles';
-import { Clock, XCircle } from 'lucide-react';
+import { useVerificationStatus, type VerificationStatus } from '../features/auth/api';
+import { AuthLayout } from '../features/auth/components/AuthLayout';
+import { RouteSkeleton } from '../features/auth/components/RouteSkeleton';
+import { dashboardFor, phonePath } from '../features/auth/redirect';
+import { useAuthStrings } from '../features/auth/strings';
+import { cn } from '../shared/lib/cn';
 
+const STATUS_STYLE: Record<VerificationStatus, { icon: React.ReactNode; tone: string }> = {
+  pending: { icon: <Clock className="h-6 w-6" aria-hidden="true" />, tone: 'bg-amber-50 text-amber-800' },
+  approved: { icon: <BadgeCheck className="h-6 w-6" aria-hidden="true" />, tone: 'bg-green-50 text-green-800' },
+  rejected: { icon: <XCircle className="h-6 w-6" aria-hidden="true" />, tone: 'bg-red-50 text-red-800' },
+};
+
+/**
+ * Informational, never a wall (plan §4): the account works while the ID check runs.
+ * Kept as a page rather than a redirect because it is the only place a rejection reason
+ * is shown today, and existing links/bookmarks point here.
+ */
 export const VerificationPending: React.FC = () => {
-  const navigate = useNavigate();
-  const { user, logout } = useAuthStore();
-  const [profile, setProfile] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const { s } = useAuthStrings();
+  const { isAuthenticated, user } = useAuthStore();
+  const role = user?.role === 'worker' || user?.role === 'employer' ? user.role : null;
+  const { data, isLoading } = useVerificationStatus(role);
 
-  useEffect(() => {
-    const loadProfile = async () => {
-      try {
-        if (user?.role === 'worker') {
-          const data = await getWorkerProfile();
-          setProfile(data);
-        } else if (user?.role === 'employer') {
-          const data = await getEmployerProfile();
-          setProfile(data);
-        }
-      } catch (err) {
-        console.error('Failed to load profile');
-      } finally {
-        setLoading(false);
-      }
-    };
+  if (!isAuthenticated || !user) return <Navigate to={phonePath('/employer/verification-pending')} replace />;
+  if (!role) return <Navigate to={dashboardFor(user.role)} replace />;
+  if (isLoading) return <RouteSkeleton />;
 
-    loadProfile();
-  }, [user]);
-
-  const handleLogout = () => {
-    logout();
-    navigate('/');
-  };
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
-        <p className="text-gray-500">Loading...</p>
-      </div>
-    );
-  }
-
-  const isRejected = profile?.verification_status === 'rejected';
-  const rejectionReason = profile?.rejection_reason;
+  const status: VerificationStatus = data?.status ?? 'pending';
+  const copy = {
+    pending: { title: s.verifyPendingTitle, body: s.verifyPendingBody },
+    approved: { title: s.verifyApprovedTitle, body: s.verifyApprovedBody },
+    rejected: { title: s.verifyRejectedTitle, body: s.verifyRejectedBody },
+  }[status];
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
-      <Card className="max-w-md w-full text-center">
-        <div className="mb-6">
-          <div className={`mx-auto w-16 h-16 rounded-full flex items-center justify-center mb-4 ${
-            isRejected ? 'bg-red-100' : 'bg-yellow-100'
-          }`}>
-            {isRejected ? (
-              <XCircle className="w-8 h-8 text-red-600" />
-            ) : (
-              <Clock className="w-8 h-8 text-yellow-600" />
-            )}
+    <AuthLayout brand={false}>
+      <div className="flex flex-1 flex-col pb-8 pt-4 lg:pt-0">
+        <Card className="rounded-xl p-5 shadow-none">
+          <div className={cn('inline-flex h-12 w-12 items-center justify-center rounded-xl', STATUS_STYLE[status].tone)}>
+            {STATUS_STYLE[status].icon}
           </div>
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">
-            {isRejected ? 'Verification Rejected' : 'Verification Pending'}
-          </h1>
-          <p className="text-gray-600">
-            {isRejected
-              ? 'Your verification was rejected. Please review the reason below and resubmit your documents.'
-              : 'Your profile is under review. We will notify you once verification is complete.'
-            }
-          </p>
-        </div>
-
-        {isRejected && rejectionReason && (
-          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-left">
-            <p className="text-sm font-semibold text-red-900 mb-1">Rejection Reason:</p>
-            <p className="text-sm text-red-700">{rejectionReason}</p>
-          </div>
-        )}
-
-        <div className="space-y-3">
-          {isRejected ? (
-            <Button
-              variant="primary"
-              fullWidth
-              onClick={() => navigate(user?.role === 'worker' ? '/worker/profile/edit' : '/employer/profile/edit')}
-            >
-              Update Profile & Resubmit
-            </Button>
-          ) : (
-            <Button
-              variant="outline"
-              fullWidth
-              onClick={() => navigate(user?.role === 'worker' ? '/worker/dashboard' : '/employer/dashboard')}
-            >
-              Go to Dashboard
-            </Button>
+          <h1 className="mt-4 text-2xl font-semibold tracking-tight text-gray-900">{copy.title}</h1>
+          <p className="mt-2 text-base text-gray-700">{copy.body}</p>
+          {status === 'rejected' && data?.rejectionReason && (
+            <p className="mt-4 rounded-xl bg-red-50 p-4 text-base text-red-800">
+              <span className="font-semibold">{s.verifyReasonLabel}: </span>
+              {data.rejectionReason}
+            </p>
           )}
-          <Button variant="outline" fullWidth onClick={handleLogout}>
-            Logout
-          </Button>
+        </Card>
+
+        <div className="mt-6 space-y-3">
+          <ButtonLink to={dashboardFor(role)} size="xl" fullWidth icon={<LayoutDashboard className="h-5 w-5" aria-hidden="true" />}>
+            {s.goToDashboard}
+          </ButtonLink>
+          {status === 'rejected' && (
+            <ButtonLink
+              to={role === 'worker' ? '/worker/profile/edit' : '/employer/profile/edit'}
+              variant="outline"
+              size="xl"
+              fullWidth
+              icon={<Pencil className="h-5 w-5" aria-hidden="true" />}
+            >
+              {s.updateProfile}
+            </ButtonLink>
+          )}
         </div>
-      </Card>
-    </div>
+      </div>
+    </AuthLayout>
   );
 };

@@ -1,201 +1,90 @@
-import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { Card } from '../components/shared/Card';
-import { Button } from '../components/shared/Button';
-import { getJobAnalytics } from '../services/jobManagement';
-import { Eye, Users, CheckCircle, XCircle, Clock, UserCheck, ArrowLeft } from 'lucide-react';
+import React from 'react';
+import { useParams } from 'react-router-dom';
+import { Eye, Percent, Users } from 'lucide-react';
+import { ButtonLink, Card, ErrorState, PageHeader, SkeletonList, StatusBadge } from '../shared/ui';
+import { useI18n } from '../shared/lib/i18n';
+import { formatDate } from '../shared/lib/format';
+import { WORK_TYPES } from '../utils/constants';
+import { optionLabel } from '../features/jobs/optionLabel';
+import { useJobAnalytics, type JobAnalytics as Analytics } from '../features/employer/api';
+
+const STAGES = ['pending', 'shortlisted', 'hired', 'rejected', 'withdrawn'] as const;
+
+const StatCard: React.FC<{ icon: React.ReactNode; label: string; value: React.ReactNode }> = ({ icon, label, value }) => (
+  <Card className="p-4">
+    <div className="flex items-center gap-3">
+      <span className="rounded-lg bg-primary-50 p-2 text-primary-700" aria-hidden="true">{icon}</span>
+      <div>
+        <p className="text-base text-gray-700">{label}</p>
+        <p className="text-2xl font-semibold text-gray-900">{value}</p>
+      </div>
+    </div>
+  </Card>
+);
+
+const Detail: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
+  <div>
+    <dt className="text-base text-gray-600">{label}</dt>
+    <dd className="text-base font-medium text-gray-900">{children}</dd>
+  </div>
+);
+
+const AnalyticsBody: React.FC<{ data: Analytics }> = ({ data }) => {
+  const { t, lang } = useI18n();
+  const { job, applicationStats, totalApplications, totalViews } = data;
+  const rate = totalViews > 0 ? `${((totalApplications / totalViews) * 100).toFixed(1)}%` : '0%';
+  return (
+    <>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <StatCard icon={<Eye className="h-5 w-5" />} label={t('jobAnalytics.views')} value={totalViews} />
+        <StatCard icon={<Users className="h-5 w-5" />} label={t('jobAnalytics.applications')} value={totalApplications} />
+        <StatCard icon={<Percent className="h-5 w-5" />} label={t('jobAnalytics.applyRate')} value={rate} />
+      </div>
+      <Card>
+        <h2 className="text-lg font-semibold text-gray-900">{t('jobAnalytics.breakdown')}</h2>
+        <ul className="mt-3 divide-y divide-gray-100">
+          {STAGES.map((stage) => (
+            <li key={stage} className="flex items-center justify-between py-2">
+              <StatusBadge kind="application" status={stage} />
+              <span className="text-lg font-semibold text-gray-900">{applicationStats[stage] ?? 0}</span>
+            </li>
+          ))}
+        </ul>
+      </Card>
+      <Card>
+        <h2 className="text-lg font-semibold text-gray-900">{t('jobAnalytics.details')}</h2>
+        <dl className="mt-3 grid grid-cols-2 gap-4">
+          <Detail label={t('jobAnalytics.status')}><StatusBadge kind="job" status={job.status} size="sm" /></Detail>
+          {job.created_at && <Detail label={t('jobAnalytics.postedOn')}>{formatDate(job.created_at, lang)}</Detail>}
+          {job.city && <Detail label={t('jobAnalytics.city')}>{job.city}</Detail>}
+          {job.employment_type && <Detail label={t('jobAnalytics.workType')}>{optionLabel(WORK_TYPES, job.employment_type, lang)}</Detail>}
+          {job.expiry_date && <Detail label={t('jobAnalytics.expiresOn')}>{formatDate(job.expiry_date, lang)}</Detail>}
+          {job.vacancies ? <Detail label={t('jobAnalytics.vacancies')}>{job.vacancies}</Detail> : null}
+        </dl>
+      </Card>
+    </>
+  );
+};
 
 export const JobAnalytics: React.FC = () => {
   const { jobId } = useParams<{ jobId: string }>();
-  const navigate = useNavigate();
-  const [analytics, setAnalytics] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    if (jobId) {
-      loadAnalytics();
-    }
-  }, [jobId]);
-
-  const loadAnalytics = async () => {
-    setLoading(true);
-    try {
-      const data = await getJobAnalytics(jobId!);
-      setAnalytics(data);
-    } catch (err: any) {
-      setError('Failed to load analytics');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-gray-50 px-4 py-8">
-        <div className="max-w-5xl mx-auto">
-          <p className="text-gray-500">Loading analytics...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (error || !analytics) {
-    return (
-      <div className="min-h-screen bg-gray-50 px-4 py-8">
-        <div className="max-w-5xl mx-auto">
-          <div className="p-4 bg-red-50 text-red-700 rounded-lg">{error || 'Analytics not found'}</div>
-        </div>
-      </div>
-    );
-  }
-
-  const job = analytics.job;
-  const stats = analytics.applicationStats;
-  const totalApps = analytics.totalApplications;
-  const totalViews = analytics.totalViews;
+  const { t } = useI18n();
+  const analytics = useJobAnalytics(jobId);
 
   return (
-    <div className="min-h-screen bg-gray-50 px-4 py-8">
-      <div className="max-w-5xl mx-auto space-y-6">
-        <div className="flex items-center gap-4">
-          <Button variant="outline" size="sm" onClick={() => navigate('/employer/jobs')}>
-            <ArrowLeft size={18} className="mr-1" />
-            Back
-          </Button>
-          <div className="flex-1">
-            <h1 className="text-2xl font-bold text-gray-900">{job.title}</h1>
-            <p className="text-sm text-gray-500">Job Analytics</p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          <Card>
-            <div className="flex items-center gap-3">
-              <div className="p-3 bg-blue-100 rounded-lg">
-                <Eye size={24} className="text-blue-600" />
-              </div>
-              <div>
-                <p className="text-sm text-gray-500">Total Views</p>
-                <p className="text-2xl font-bold text-gray-900">{totalViews}</p>
-              </div>
-            </div>
-          </Card>
-
-          <Card>
-            <div className="flex items-center gap-3">
-              <div className="p-3 bg-green-100 rounded-lg">
-                <Users size={24} className="text-green-600" />
-              </div>
-              <div>
-                <p className="text-sm text-gray-500">Total Applications</p>
-                <p className="text-2xl font-bold text-gray-900">{totalApps}</p>
-              </div>
-            </div>
-          </Card>
-
-          <Card>
-            <div className="flex items-center gap-3">
-              <div className="p-3 bg-purple-100 rounded-lg">
-                <Eye size={24} className="text-purple-600" />
-              </div>
-              <div>
-                <p className="text-sm text-gray-500">View to Apply Rate</p>
-                <p className="text-2xl font-bold text-gray-900">
-                  {totalViews > 0 ? ((totalApps / totalViews) * 100).toFixed(1) : 0}%
-                </p>
-              </div>
-            </div>
-          </Card>
-        </div>
-
-        <Card>
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Application Breakdown</h2>
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-            <div className="text-center">
-              <div className="flex items-center justify-center mb-2">
-                <Clock size={32} className="text-yellow-500" />
-              </div>
-              <p className="text-2xl font-bold text-gray-900">{stats.pending}</p>
-              <p className="text-sm text-gray-500">Pending</p>
-            </div>
-
-            <div className="text-center">
-              <div className="flex items-center justify-center mb-2">
-                <UserCheck size={32} className="text-blue-500" />
-              </div>
-              <p className="text-2xl font-bold text-gray-900">{stats.shortlisted}</p>
-              <p className="text-sm text-gray-500">Shortlisted</p>
-            </div>
-
-            <div className="text-center">
-              <div className="flex items-center justify-center mb-2">
-                <CheckCircle size={32} className="text-green-500" />
-              </div>
-              <p className="text-2xl font-bold text-gray-900">{stats.hired}</p>
-              <p className="text-sm text-gray-500">Hired</p>
-            </div>
-
-            <div className="text-center">
-              <div className="flex items-center justify-center mb-2">
-                <XCircle size={32} className="text-red-500" />
-              </div>
-              <p className="text-2xl font-bold text-gray-900">{stats.rejected}</p>
-              <p className="text-sm text-gray-500">Rejected</p>
-            </div>
-
-            <div className="text-center">
-              <div className="flex items-center justify-center mb-2">
-                <XCircle size={32} className="text-gray-400" />
-              </div>
-              <p className="text-2xl font-bold text-gray-900">{stats.withdrawn}</p>
-              <p className="text-sm text-gray-500">Withdrawn</p>
-            </div>
-          </div>
-        </Card>
-
-        <Card>
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Job Details</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-            <div>
-              <p className="text-gray-500">Status</p>
-              <p className="font-medium capitalize">{job.status}</p>
-            </div>
-            <div>
-              <p className="text-gray-500">Posted On</p>
-              <p className="font-medium">{new Date(job.created_at).toLocaleDateString()}</p>
-            </div>
-            <div>
-              <p className="text-gray-500">Location</p>
-              <p className="font-medium">{job.city}</p>
-            </div>
-            <div>
-              <p className="text-gray-500">Employment Type</p>
-              <p className="font-medium capitalize">{job.employment_type}</p>
-            </div>
-            {job.expiry_date && (
-              <div>
-                <p className="text-gray-500">Expires On</p>
-                <p className="font-medium">{new Date(job.expiry_date).toLocaleDateString()}</p>
-              </div>
-            )}
-            {job.vacancies && (
-              <div>
-                <p className="text-gray-500">Vacancies</p>
-                <p className="font-medium">{job.vacancies}</p>
-              </div>
-            )}
-          </div>
-        </Card>
-
-        <div className="flex gap-3">
-          <Button variant="primary" onClick={() => navigate(`/employer/jobs/${jobId}/applications`)}>
-            View Applications
-          </Button>
-          <Button variant="outline" onClick={() => navigate('/employer/jobs')}>
-            Back to Jobs
-          </Button>
-        </div>
+    <div className="min-h-screen bg-gray-50 pb-nav">
+      <PageHeader title={analytics.data?.job.title ?? t('jobAnalytics.title')} subtitle={t('jobAnalytics.title')} backTo="/employer/jobs" />
+      <div className="mx-auto max-w-3xl space-y-4 px-4 py-4">
+        {analytics.isPending && <SkeletonList count={3} />}
+        {analytics.isError && <ErrorState error={analytics.error} title={t('jobAnalytics.loadError')} onRetry={() => analytics.refetch()} />}
+        {analytics.data && (
+          <>
+            <AnalyticsBody data={analytics.data} />
+            <ButtonLink to={`/employer/jobs/${jobId}/applications`} size="xl" fullWidth icon={<Users className="h-5 w-5" aria-hidden="true" />}>
+              {t('jobAnalytics.viewApplicants')}
+            </ButtonLink>
+          </>
+        )}
       </div>
     </div>
   );

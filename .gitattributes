@@ -1,0 +1,9 @@
+# One line-ending convention for every platform (the repo was LF; Windows checkouts produced CRLF noise).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.woff2 binary
+*.zip binary

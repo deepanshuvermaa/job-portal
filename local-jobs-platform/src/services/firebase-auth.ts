@@ -1,127 +1,101 @@
-import {
-  signInWithPhoneNumber,
-  RecaptchaVerifier,
-  PhoneAuthProvider,
-  signInWithCredential
-} from 'firebase/auth';
-import type { ConfirmationResult } from 'firebase/auth';
-import { auth } from '../config/firebase';
+import type { ConfirmationResult, RecaptchaVerifier } from 'firebase/auth';
+import { getFirebaseAuth } from '../config/firebase';
 
-let recaptchaVerifier: RecaptchaVerifier | null = null;
-let confirmationResult: ConfirmationResult | null = null;
+/**
+ * Phone OTP over Firebase. The SDK is loaded on demand (dynamic import), so nothing from
+ * `firebase/*` lands in the entry chunk. Errors are re-thrown untouched so the caller can
+ * map `error.code` to a friendly message. Nothing here logs, and no token is persisted.
+ */
 
-// Initialize reCAPTCHA
-export const initializeRecaptcha = (elementId: string) => {
+let verifier: RecaptchaVerifier | null = null;
+let confirmation: ConfirmationResult | null = null;
+
+function codedError(code: string): Error & { code: string } {
+  return Object.assign(new Error(code), { code });
+}
+
+/** Warm the SDK while the user types, so "Get OTP" doesn't wait on the download. */
+export function preloadFirebaseAuth(): void {
+  getFirebaseAuth().catch(() => {
+    // Retried on send.
+  });
+}
+
+function disposeVerifier(): void {
+  if (verifier) {
+    try {
+      verifier.clear();
+    } catch {
+      // Already cleared or never rendered.
+    }
+  }
+  verifier = null;
+}
+
+/**
+ * Sends a code to +91 `phone10`. Every call builds a new invisible reCAPTCHA verifier on a
+ * fresh element inside `recaptchaHostId`, so resend never reuses a spent verifier.
+ */
+export async function sendOtp(phone10: string, recaptchaHostId: string, languageCode?: string): Promise<void> {
+  const auth = await getFirebaseAuth();
+  const { RecaptchaVerifier: Verifier, signInWithPhoneNumber } = await import('firebase/auth');
+
+  const host = document.getElementById(recaptchaHostId);
+  if (!host) throw codedError('auth/internal-error');
+
+  disposeVerifier();
+  confirmation = null;
+  host.replaceChildren();
+  const el = document.createElement('div');
+  host.appendChild(el);
+
+  if (languageCode) auth.languageCode = languageCode;
+
+  verifier = new Verifier(auth, el, { size: 'invisible' });
   try {
-    // Check if element exists
-    const element = document.getElementById(elementId);
-    if (!element) {
-      console.error(`Element with id '${elementId}' not found`);
-      return null;
-    }
-
-    // Clear existing verifier if it exists
-    if (recaptchaVerifier) {
-      try {
-        recaptchaVerifier.clear();
-      } catch (e) {
-        console.warn('Error clearing existing reCAPTCHA:', e);
-      }
-      recaptchaVerifier = null;
-    }
-
-    // Create new verifier
-    recaptchaVerifier = new RecaptchaVerifier(auth, elementId, {
-      'size': 'invisible',
-      'callback': () => {
-        console.log('reCAPTCHA verified');
-      },
-      'expired-callback': () => {
-        console.log('reCAPTCHA expired');
-      }
-    });
-
-    console.log('✅ reCAPTCHA initialized successfully');
-    return recaptchaVerifier;
-  } catch (error) {
-    console.error('❌ Failed to initialize reCAPTCHA:', error);
-    return null;
+    confirmation = await signInWithPhoneNumber(auth, `+91${phone10}`, verifier);
+  } catch (err) {
+    disposeVerifier();
+    throw err;
   }
-};
+}
 
-// Send OTP via Firebase
-export const sendFirebaseOTP = async (phoneNumber: string): Promise<void> => {
+/** Confirms the SMS code and returns a Firebase ID token for the backend. */
+export async function confirmOtp(code: string): Promise<string> {
+  if (!confirmation) throw codedError('auth/code-expired');
+  const result = await confirmation.confirm(code);
+  confirmation = null;
+  disposeVerifier();
+  return result.user.getIdToken();
+}
+
+/**
+ * A freshly minted ID token for the signed-in Firebase user (used at signup submit, which
+ * can happen long after the OTP). Waits for Firebase to restore its session after a reload.
+ * Returns null when there is no Firebase session any more.
+ */
+export async function getFreshIdToken(): Promise<string | null> {
+  const auth = await getFirebaseAuth();
+  await auth.authStateReady();
+  const user = auth.currentUser;
+  if (!user) return null;
+  return user.getIdToken(true);
+}
+
+/** Ends the Firebase session once the backend has issued its own tokens. */
+export async function signOutFirebase(): Promise<void> {
+  confirmation = null;
+  disposeVerifier();
   try {
-    // Ensure phone number has country code
-    const formattedPhone = phoneNumber.startsWith('+') ? phoneNumber : `+91${phoneNumber}`;
-
-    // Initialize reCAPTCHA if not already done
-    if (!recaptchaVerifier) {
-      console.log('🔄 Initializing reCAPTCHA before sending OTP...');
-      const verifier = initializeRecaptcha('recaptcha-container');
-      if (!verifier) {
-        throw new Error('Failed to initialize reCAPTCHA. Please refresh the page.');
-      }
-    }
-
-    console.log('📞 Sending OTP to:', formattedPhone);
-
-    // Send OTP
-    confirmationResult = await signInWithPhoneNumber(auth, formattedPhone, recaptchaVerifier!);
-    console.log('✅ OTP sent successfully');
-  } catch (error: any) {
-    console.error('❌ Error sending OTP:', error);
-
-    // If reCAPTCHA error, try to reinitialize
-    if (error.code === 'auth/internal-error' || error.message.includes('reCAPTCHA')) {
-      console.log('🔄 Attempting to reinitialize reCAPTCHA...');
-      recaptchaVerifier = null;
-      const verifier = initializeRecaptcha('recaptcha-container');
-      if (verifier) {
-        throw new Error('Please try again.');
-      }
-    }
-
-    throw new Error(error.message || 'Failed to send OTP');
+    const auth = await getFirebaseAuth();
+    const { signOut } = await import('firebase/auth');
+    await signOut(auth);
+  } catch {
+    // Best effort.
   }
-};
+}
 
-// Verify OTP
-export const verifyFirebaseOTP = async (otp: string): Promise<string> => {
-  try {
-    if (!confirmationResult) {
-      throw new Error('No OTP request found. Please request OTP first.');
-    }
-
-    const result = await confirmationResult.confirm(otp);
-    const idToken = await result.user.getIdToken();
-    
-    return idToken; // This token will be sent to backend
-  } catch (error: any) {
-    console.error('Error verifying OTP:', error);
-    throw new Error(error.message || 'Invalid OTP');
-  }
-};
-
-// Get a fresh Firebase ID token (for registration after OTP was verified earlier)
-export const getFreshFirebaseToken = async (): Promise<string | null> => {
-  try {
-    const currentUser = auth.currentUser;
-    if (!currentUser) return null;
-    // Force refresh to get a new token
-    const token = await currentUser.getIdToken(true);
-    return token;
-  } catch (error) {
-    console.error('Failed to get fresh Firebase token:', error);
-    return null;
-  }
-};
-
-// Clean up
-export const cleanupRecaptcha = () => {
-  if (recaptchaVerifier) {
-    recaptchaVerifier.clear();
-    recaptchaVerifier = null;
-  }
-  confirmationResult = null;
-};
+export function resetOtpSession(): void {
+  confirmation = null;
+  disposeVerifier();
+}

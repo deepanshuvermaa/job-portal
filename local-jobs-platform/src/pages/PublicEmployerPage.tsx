@@ -1,164 +1,106 @@
-import React, { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
-import { Card } from '../components/shared/Card';
-import { Button } from '../components/shared/Button';
-import { VerificationBadge } from '../components/shared/VerificationBadge';
+import React from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { Briefcase, Building2, MapPin, SearchX } from 'lucide-react';
+import { Card, EmptyState, ErrorState, PageHeader, SkeletonList, StatusBadge } from '../shared/ui';
+import { useI18n } from '../shared/lib/i18n';
+import { formatSalary } from '../shared/lib/format';
+import { getApiErrorCode } from '../shared/lib/apiError';
 import { RatingStars } from '../components/shared/RatingStars';
-import { getPublicEmployerProfile } from '../services/publicProfiles';
-import { Building2, MapPin, Briefcase } from 'lucide-react';
+import { usePublicEmployer, type PublicEmployer } from '../features/profiles/api';
+import { ReportLink } from '../features/profiles/components/ReportLink';
+import { sizedImageUrl } from '../shared/lib/imageUrl';
+
+const EmployerSummary: React.FC<{ profile: PublicEmployer['profile']; employerId: string }> = ({ profile, employerId }) => {
+  const { t } = useI18n();
+  return (
+    <Card>
+      <div className="flex items-start gap-4">
+        {profile.company_logo_url ? (
+          <img src={sizedImageUrl(profile.company_logo_url, 80)} alt="" width={80} height={80} className="h-20 w-20 rounded-lg border border-gray-200 object-cover" />
+        ) : (
+          <div className="flex h-20 w-20 items-center justify-center rounded-lg bg-primary-50" aria-hidden="true">
+            <Building2 className="h-10 w-10 text-primary-600" />
+          </div>
+        )}
+        <div className="min-w-0 flex-1">
+          <h1 className="text-2xl font-semibold text-gray-900">{profile.business_name}</h1>
+          {profile.verification_status === 'approved' && <StatusBadge kind="verification" status="approved" size="sm" className="mt-1" />}
+          {(profile.city || profile.state) && (
+            <p className="mt-2 flex items-center gap-1.5 text-base text-gray-700">
+              <MapPin className="h-4 w-4" aria-hidden="true" />
+              {[profile.city, profile.state].filter(Boolean).join(', ')}
+            </p>
+          )}
+          <div className="mt-2 flex flex-wrap items-center gap-3 text-base text-gray-700">
+            <RatingStars rating={profile.average_rating || 0} readonly showNumber />
+            {profile.total_hires ? <span>{t('publicProfile.hires', { count: profile.total_hires })}</span> : null}
+          </div>
+        </div>
+      </div>
+      {profile.description && (
+        <div className="mt-4">
+          <h2 className="text-lg font-semibold text-gray-900">{t('publicProfile.about')}</h2>
+          <p className="mt-1 text-base text-gray-800">{profile.description}</p>
+        </div>
+      )}
+      <dl className="mt-4 grid grid-cols-2 gap-4 border-t border-gray-100 pt-4">
+        {profile.industry && (
+          <div><dt className="text-base text-gray-600">{t('publicProfile.industry')}</dt><dd className="text-base font-medium">{profile.industry}</dd></div>
+        )}
+        {profile.employee_count && (
+          <div><dt className="text-base text-gray-600">{t('publicProfile.companySize')}</dt><dd className="text-base font-medium">{profile.employee_count}</dd></div>
+        )}
+      </dl>
+      <div className="mt-3 border-t border-gray-100 pt-2">
+        <ReportLink to={`/report/user/${employerId}`} label={t('publicProfile.reportEmployer')} />
+      </div>
+    </Card>
+  );
+};
 
 export const PublicEmployerPage: React.FC = () => {
   const { employerId } = useParams<{ employerId: string }>();
-  const [data, setData] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    if (employerId) {
-      loadProfile();
-    }
-  }, [employerId]);
-
-  const loadProfile = async () => {
-    setLoading(true);
-    try {
-      const result = await getPublicEmployerProfile(employerId!);
-      setData(result);
-    } catch (err: any) {
-      setError('Employer not found or not verified');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-gray-50 px-4 py-8">
-        <div className="max-w-5xl mx-auto">
-          <p className="text-gray-500">Loading...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (error || !data) {
-    return (
-      <div className="min-h-screen bg-gray-50 px-4 py-8">
-        <div className="max-w-5xl mx-auto">
-          <Card>
-            <p className="text-gray-500">{error || 'Employer not found'}</p>
-          </Card>
-        </div>
-      </div>
-    );
-  }
-
-  const profile = data.profile;
-  const jobs = data.activeJobs || [];
+  const { t, lang } = useI18n();
+  const employer = usePublicEmployer(employerId);
+  const jobs = employer.data?.activeJobs ?? [];
 
   return (
-    <div className="min-h-screen bg-gray-50 px-4 py-8">
-      <div className="max-w-5xl mx-auto space-y-6">
-        <Card>
-          <div className="flex items-start gap-6 mb-6">
-            <div className="flex-shrink-0">
-              {profile.company_logo_url || profile.profile_photo_url ? (
-                <img
-                  src={profile.company_logo_url || profile.profile_photo_url}
-                  alt={profile.business_name}
-                  className="w-24 h-24 rounded-lg object-cover border-2 border-gray-200"
-                />
-              ) : (
-                <div className="w-24 h-24 rounded-lg bg-primary-100 flex items-center justify-center">
-                  <Building2 size={48} className="text-primary-600" />
-                </div>
-              )}
-            </div>
-
-            <div className="flex-1">
-              <div className="flex items-center gap-3 mb-2">
-                <h1 className="text-3xl font-bold text-gray-900">{profile.business_name}</h1>
-                <VerificationBadge isVerified={profile.user?.is_verified} />
-              </div>
-              <p className="text-gray-600 capitalize mb-2">{profile.business_type || 'Business'}</p>
-              <div className="flex items-center gap-2 text-gray-500 mb-3">
-                <MapPin size={18} />
-                {profile.city}, {profile.state}
-              </div>
-
-              <div className="flex items-center gap-4">
-                <div>
-                  <RatingStars rating={profile.average_rating || 0} readonly showNumber />
-                </div>
-                <span className="text-sm text-gray-500">
-                  {profile.total_hires || 0} hires
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {profile.description && (
-            <div className="mb-6">
-              <h2 className="text-lg font-semibold text-gray-900 mb-2">About</h2>
-              <p className="text-gray-700">{profile.description}</p>
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm border-t pt-4">
-            {profile.industry && (
-              <div>
-                <p className="text-gray-500">Industry</p>
-                <p className="font-medium">{profile.industry}</p>
-              </div>
-            )}
-            {profile.employee_count && (
-              <div>
-                <p className="text-gray-500">Company Size</p>
-                <p className="font-medium">{profile.employee_count}</p>
-              </div>
-            )}
-          </div>
-        </Card>
-
-        <div>
-          <h2 className="text-2xl font-bold text-gray-900 mb-4">
-            Active Job Openings ({jobs.length})
-          </h2>
-
-          {jobs.length === 0 ? (
-            <Card>
-              <div className="text-center py-8">
-                <Briefcase size={48} className="mx-auto text-gray-400 mb-3" />
-                <p className="text-gray-500">No active jobs at the moment</p>
-              </div>
-            </Card>
+    <div className="min-h-screen bg-gray-50 pb-nav">
+      <PageHeader title={employer.data?.profile.business_name ?? ''} backTo="/worker/jobs" />
+      <div className="max-w-3xl mx-auto px-4 py-5 space-y-5">
+        {employer.isPending && <SkeletonList count={2} />}
+        {employer.isError &&
+          (getApiErrorCode(employer.error) === 'NOT_FOUND' ? (
+            <EmptyState icon={SearchX} title={t('publicProfile.employerNotFound')} action={{ label: t('publicProfile.backToJobs'), to: '/worker/jobs' }} />
           ) : (
-            <div className="grid gap-4">
-              {jobs.map((job: any) => (
-                <Card key={job.id}>
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex-1">
-                      <h3 className="text-lg font-semibold text-gray-900 mb-1">{job.title}</h3>
-                      <div className="flex flex-wrap gap-3 text-sm text-gray-600 mb-2">
-                        <span>📍 {job.city}</span>
-                        <span>💼 {job.employment_type}</span>
-                        {(job.salary_min || job.salary_max) && (
-                          <span>💰 ₹{job.salary_min || 0} - ₹{job.salary_max || 0}</span>
-                        )}
-                      </div>
-                      <p className="text-sm text-gray-700 line-clamp-2">{job.description}</p>
-                    </div>
-                    <Link to={`/worker/jobs/${job.id}`}>
-                      <Button variant="primary" size="sm">
-                        View Details
-                      </Button>
-                    </Link>
-                  </div>
+            <ErrorState error={employer.error} title={t('publicProfile.loadError')} onRetry={() => employer.refetch()} />
+          ))}
+        {employer.data && employerId && (
+          <>
+            <EmployerSummary profile={employer.data.profile} employerId={employerId} />
+            <section aria-labelledby="open-jobs">
+              <h2 id="open-jobs" className="mb-3 text-lg font-semibold text-gray-900">{t('publicProfile.openJobs', { count: jobs.length })}</h2>
+              {jobs.length === 0 ? (
+                <Card>
+                  <EmptyState icon={Briefcase} title={t('publicProfile.noOpenJobs')} description={t('publicProfile.noOpenJobsHint')} action={{ label: t('publicProfile.backToJobs'), to: '/worker/jobs' }} />
                 </Card>
-              ))}
-            </div>
-          )}
-        </div>
+              ) : (
+                <ul className="space-y-3">
+                  {jobs.map((job) => (
+                    <li key={job.id}>
+                      <Link to={`/worker/jobs/${job.id}`} className="block rounded-xl border border-gray-200 bg-white p-4 hover:border-primary-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
+                        <span className="block text-lg font-semibold text-gray-900">{job.title}</span>
+                        <span className="mt-1 block text-base font-medium text-green-800">{formatSalary(job.salary_min, job.salary_max, job.salary_type, lang)}</span>
+                        {job.city && <span className="mt-1 block text-base text-gray-700">{job.city}</span>}
+                        <span className="mt-2 inline-block text-base font-semibold text-primary-700">{t('publicProfile.viewJob')}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </>
+        )}
       </div>
     </div>
   );

@@ -20,15 +20,14 @@ export type JobCategory =
   | 'sales'
   | 'factory-worker';
 
-export type ApplicationStatus =
-  | 'sent'
-  | 'viewed'
-  | 'call-received'
-  | 'selected'
-  | 'hired'
-  | 'rejected';
+/** Canonical status sets (CONTRACTS §2 and §6 A12); StatusBadge owns their labels and colours. */
+export type ApplicationStatus = 'pending' | 'shortlisted' | 'hired' | 'rejected' | 'withdrawn';
 
-export type VerificationStatus = 'pending' | 'approved' | 'rejected' | 'under-review';
+export type VerificationStatus = 'pending' | 'approved' | 'rejected';
+
+export type JobStatus = 'draft' | 'open' | 'closed' | 'filled' | 'cancelled';
+
+export type ReportStatus = 'pending' | 'investigating' | 'reviewed' | 'resolved' | 'dismissed';
 
 export type ExperienceLevel = 'fresher' | '1-2' | '3-5' | '5+';
 
@@ -101,7 +100,7 @@ export interface Job {
   benefits: JobBenefits;
   contactMethod: ('call' | 'whatsapp' | 'in-app')[];
   contactPhone?: string;
-  status: 'pending' | 'active' | 'closed' | 'rejected';
+  status: JobStatus;
   verificationStatus: VerificationStatus;
   createdAt: string;
   updatedAt: string;
@@ -174,7 +173,7 @@ export interface Report {
   reportedItemId: string;
   reason: string;
   description?: string;
-  status: 'pending' | 'reviewed' | 'action-taken' | 'dismissed';
+  status: ReportStatus;
   createdAt: string;
 }
 

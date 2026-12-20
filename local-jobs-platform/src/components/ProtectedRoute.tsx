@@ -1,42 +1,30 @@
 import React from 'react';
-import { Navigate, Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
+import { RouteSkeleton } from '../features/auth/components/RouteSkeleton';
+import { dashboardFor } from '../features/auth/redirect';
 
 interface ProtectedRouteProps {
   role?: 'worker' | 'employer' | 'admin';
 }
 
-const getDashboardForRole = (role: string) => {
-  switch (role) {
-    case 'worker': return '/worker/dashboard';
-    case 'employer': return '/employer/dashboard';
-    case 'admin': return '/admin/dashboard';
-    default: return '/auth/phone';
-  }
-};
-
+/**
+ * Signed-out visitors go to the one login door with `next` set to where they were going
+ * (CONTRACTS §5). A user with the wrong role goes to their own dashboard.
+ */
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ role }) => {
   const { isAuthenticated, user, loading, token } = useAuthStore();
+  const location = useLocation();
 
-  if (loading || (token && !user)) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
-          <p className="text-gray-600 text-lg">Loading...</p>
-        </div>
-      </div>
-    );
-  }
+  if (loading || (token && !user)) return <RouteSkeleton />;
 
   if (!isAuthenticated || !user) {
-    return <Navigate to="/auth/phone" replace />;
+    const next = encodeURIComponent(location.pathname + location.search);
+    // Admins have their own door; the shared one asks "I want a job / I want to hire" (A-17).
+    return <Navigate to={`${role === 'admin' ? '/admin/login' : '/auth/phone'}?next=${next}`} replace />;
   }
 
-  // If user has wrong role, redirect to their correct dashboard (not back to auth)
-  if (role && user.role !== role) {
-    return <Navigate to={getDashboardForRole(user.role)} replace />;
-  }
+  if (role && user.role !== role) return <Navigate to={dashboardFor(user.role)} replace />;
 
   return <Outlet />;
 };

@@ -1,138 +1,88 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Card } from '../components/shared/Card';
-import { Button } from '../components/shared/Button';
-import { getJobTemplates, deleteJobTemplate, createJobFromTemplate } from '../services/templates';
-import { Briefcase, Trash2, Plus } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { FileText, MapPin, Plus, Send, Trash2 } from 'lucide-react';
+import { Button, ButtonLink, Card, EmptyState, ErrorState, PageHeader, SkeletonList, useConfirm } from '../shared/ui';
+import { useI18n } from '../shared/lib/i18n';
+import { formatSalary } from '../shared/lib/format';
+import { apiErrorMessage } from '../shared/lib/apiError';
+import { useCreateJobFromTemplate, useDeleteJobTemplate, useJobTemplates, type JobTemplate } from '../features/employer/api';
 
 export const JobTemplates: React.FC = () => {
+  const { t, lang } = useI18n();
   const navigate = useNavigate();
-  const [templates, setTemplates] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [actioningId, setActioningId] = useState<string | null>(null);
+  const confirmAction = useConfirm();
+  const templates = useJobTemplates();
+  const remove = useDeleteJobTemplate();
+  const createJob = useCreateJobFromTemplate();
+  const list = templates.data ?? [];
+  const onError = (error: unknown) => toast.error(apiErrorMessage(error, t));
 
-  useEffect(() => {
-    loadTemplates();
-  }, []);
-
-  const loadTemplates = async () => {
-    setLoading(true);
-    try {
-      const data = await getJobTemplates();
-      setTemplates(data || []);
-    } catch (err: any) {
-      setError('Failed to load templates');
-    } finally {
-      setLoading(false);
-    }
+  const deleteTemplate = async (template: JobTemplate) => {
+    const ok = await confirmAction({
+      title: t('jobTemplates.confirmDeleteTitle', { name: template.template_name }),
+      message: t('jobTemplates.confirmDeleteBody'),
+      confirmLabel: t('jobTemplates.delete'),
+      tone: 'danger',
+    });
+    if (!ok) return;
+    remove.mutate(template.id, { onSuccess: () => toast.success(t('jobTemplates.deleted')), onError });
   };
 
-  const handleDelete = async (templateId: string) => {
-    if (!confirm('Delete this template?')) return;
-
-    setActioningId(templateId);
-    try {
-      await deleteJobTemplate(templateId);
-      setTemplates(prev => prev.filter(t => t.id !== templateId));
-    } catch (err) {
-      setError('Failed to delete template');
-    } finally {
-      setActioningId(null);
-    }
-  };
-
-  const handleUseTemplate = async (templateId: string) => {
-    setActioningId(templateId);
-    try {
-      const job = await createJobFromTemplate(templateId);
-      navigate(`/employer/jobs`);
-    } catch (err: any) {
-      setError('Failed to create job from template');
-    } finally {
-      setActioningId(null);
-    }
-  };
+  const postFromTemplate = (template: JobTemplate) =>
+    createJob.mutate(template.id, {
+      onSuccess: () => {
+        toast.success(t('jobTemplates.jobCreated'));
+        navigate('/employer/jobs');
+      },
+      onError,
+    });
 
   return (
-    <div className="min-h-screen bg-gray-50 px-4 py-8">
-      <div className="max-w-5xl mx-auto space-y-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">Job Templates</h1>
-            <p className="text-gray-600 mt-1">Save and reuse job postings</p>
-          </div>
-          <Button variant="outline" onClick={() => navigate('/employer/post-job')}>
-            <Plus size={18} className="mr-2" />
-            Create New Job
-          </Button>
-        </div>
-
-        {error && (
-          <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm">
-            {error}
-          </div>
+    <div className="min-h-screen bg-gray-50 pb-nav">
+      <PageHeader
+        title={t('jobTemplates.title')}
+        subtitle={t('jobTemplates.subtitle')}
+        backTo="/employer/jobs"
+        actions={
+          <ButtonLink to="/employer/post-job" size="sm" variant="outline" icon={<Plus className="h-4 w-4" aria-hidden="true" />}>
+            {t('jobTemplates.newJob')}
+          </ButtonLink>
+        }
+      />
+      <div className="mx-auto max-w-3xl space-y-4 px-4 py-4">
+        {templates.isPending && <SkeletonList count={2} />}
+        {templates.isError && <ErrorState error={templates.error} title={t('jobTemplates.loadError')} onRetry={() => templates.refetch()} />}
+        {templates.isSuccess && list.length === 0 && (
+          <EmptyState icon={FileText} title={t('jobTemplates.empty')} description={t('jobTemplates.emptyHint')} action={{ label: t('jobTemplates.emptyAction'), to: '/employer/post-job' }} />
         )}
-
-        {loading ? (
-          <p className="text-gray-500">Loading templates...</p>
-        ) : templates.length === 0 ? (
-          <Card>
-            <div className="text-center py-12">
-              <Briefcase size={48} className="mx-auto text-gray-400 mb-4" />
-              <p className="text-gray-500 text-lg mb-2">No templates yet</p>
-              <p className="text-gray-400 text-sm mb-6">
-                Save your job postings as templates to reuse them later
+        {list.map((template) => {
+          const busy = (remove.isPending && remove.variables === template.id) || (createJob.isPending && createJob.variables === template.id);
+          return (
+            <Card key={template.id}>
+              <h2 className="text-lg font-semibold text-gray-900">{template.template_name}</h2>
+              <p className="text-base font-medium text-gray-800">{template.title}</p>
+              {template.description && <p className="mt-1 line-clamp-2 text-base text-gray-700">{template.description}</p>}
+              <p className="mt-2 flex flex-wrap gap-x-3 text-base text-gray-700">
+                {template.city && (
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin className="h-4 w-4" aria-hidden="true" />
+                    {template.city}
+                  </span>
+                )}
+                <span className="font-medium text-green-800">{formatSalary(template.salary_min, template.salary_max, template.salary_type, lang)}</span>
               </p>
-              <Button variant="primary" onClick={() => navigate('/employer/post-job')}>
-                Post Your First Job
-              </Button>
-            </div>
-          </Card>
-        ) : (
-          <div className="grid gap-4">
-            {templates.map((template) => (
-              <Card key={template.id}>
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex-1">
-                    <h2 className="text-lg font-semibold text-gray-900 mb-1">
-                      {template.template_name}
-                    </h2>
-                    <p className="text-base font-medium text-gray-700 mb-2">{template.title}</p>
-                    <p className="text-sm text-gray-600 line-clamp-2 mb-3">{template.description}</p>
-
-                    <div className="flex flex-wrap gap-3 text-sm text-gray-500">
-                      <span>📍 {template.city}</span>
-                      <span>💼 {template.employment_type}</span>
-                      {(template.salary_min || template.salary_max) && (
-                        <span>💰 ₹{template.salary_min || 0} - ₹{template.salary_max || 0}</span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col gap-2">
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      onClick={() => handleUseTemplate(template.id)}
-                      loading={actioningId === template.id}
-                    >
-                      Use Template
-                    </Button>
-                    <Button
-                      variant="danger"
-                      size="sm"
-                      onClick={() => handleDelete(template.id)}
-                      loading={actioningId === template.id}
-                    >
-                      <Trash2 size={16} />
-                    </Button>
-                  </div>
-                </div>
-              </Card>
-            ))}
-          </div>
-        )}
+              <div className="mt-3 flex flex-col gap-2 border-t border-gray-100 pt-3 sm:flex-row">
+                <Button fullWidth loading={createJob.isPending && createJob.variables === template.id} disabled={busy} onClick={() => postFromTemplate(template)} icon={<Send className="h-5 w-5" aria-hidden="true" />}>
+                  {t('jobTemplates.useTemplate')}
+                </Button>
+                <Button variant="ghost" fullWidth disabled={busy} onClick={() => deleteTemplate(template)} icon={<Trash2 className="h-5 w-5" aria-hidden="true" />}>
+                  {t('jobTemplates.delete')}
+                </Button>
+              </div>
+            </Card>
+          );
+        })}
       </div>
     </div>
   );
