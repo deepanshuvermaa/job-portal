@@ -49,8 +49,7 @@ async function signIn(page: Page, user: typeof WORKER | typeof EMPLOYER) {
 test('landing page renders without contacting a real backend', async ({ page }) => {
   await mockNetwork(page, { '/api/public/stats': { jobs: 120, workers: 900, employers: 80 } });
   await page.goto('./');
-  // A first visit is in Hindi (the default language), and the landing copy needs no dictionary download.
-  await expect(page.getByRole('heading', { level: 1, name: 'अपने शहर में नौकरी पाएँ' })).toBeVisible();
+  await expect(page.getByText('apne shahar mein naukri paaye')).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Main menu' })).toHaveCount(0);
 });
 

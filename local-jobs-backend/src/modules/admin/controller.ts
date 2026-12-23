@@ -1,9 +1,11 @@
 import type { Request, Response } from 'express';
 import { currentUser } from '../../platform/auth/authenticate';
+import { AppError } from '../../platform/http/app-error';
 import type { Pagination } from '../../platform/http/pagination';
 import { created, ok, paginated } from '../../platform/http/respond';
 import * as assisted from './assisted.service';
 import * as team from './team.service';
+import * as testimonials from './testimonials.service';
 import * as insight from './insight.service';
 import * as moderation from './moderation.service';
 import * as queues from './queues.service';
@@ -13,7 +15,9 @@ import type {
   AuditQuery,
   BanUserInput,
   BulkDecisionInput,
+  CreateTestimonialInput,
   DeleteUserInput,
+  EditTestimonialInput,
   ListJobsQuery,
   ListReportsQuery,
   ListReviewsQuery,
@@ -60,6 +64,27 @@ export async function changeTeamRole(req: Request<Params<'userId'>, unknown, { r
 
 export async function removeTeamMember(req: Request<Params<'userId'>>, res: Response): Promise<void> {
   ok(res, await team.removeTeamMember(context(req), req.params.userId));
+}
+
+export async function listTestimonials(_req: Request, res: Response): Promise<void> {
+  ok(res, await testimonials.listTestimonials());
+}
+
+export async function createTestimonial(req: Request<object, unknown, CreateTestimonialInput>, res: Response): Promise<void> {
+  created(res, await testimonials.createTestimonial(context(req), req.body));
+}
+
+export async function editTestimonial(req: Request<Params<'testimonialId'>, unknown, EditTestimonialInput>, res: Response): Promise<void> {
+  ok(res, await testimonials.editTestimonial(context(req), req.params.testimonialId, req.body));
+}
+
+export async function deleteTestimonial(req: Request<Params<'testimonialId'>>, res: Response): Promise<void> {
+  ok(res, await testimonials.deleteTestimonial(context(req), req.params.testimonialId));
+}
+
+export async function setTestimonialPhoto(req: Request<Params<'testimonialId'>>, res: Response): Promise<void> {
+  if (!req.file) throw AppError.validation('Please choose a photo to upload');
+  ok(res, await testimonials.setTestimonialPhoto(context(req), req.params.testimonialId, req.file.buffer));
 }
 
 export async function me(req: Request, res: Response): Promise<void> {

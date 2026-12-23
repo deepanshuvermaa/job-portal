@@ -19,6 +19,7 @@ const ROUTES: [Role | null, string][] = [
   ['employer', '/employer/workers/w-2'], ['employer', '/employer/pricing'], ['employer', '/employer/interviews'],
   ['admin', '/admin/dashboard'], ['admin', '/admin/reports'], ['admin', '/admin/jobs'], ['admin', '/admin/queues'],
   ['admin', '/admin/users'], ['admin', '/admin/users/e-9'], ['admin', '/admin/audit'], ['admin', '/admin/billing'], ['admin', '/admin/reviews'],
+  ['admin', '/admin/testimonials'],
   ['worker', '/account'], ['worker', '/notifications'], ['worker', '/notifications/settings'], ['worker', '/reports'],
   ['worker', '/report/job/job-1'], ['worker', '/report/user/e-9'],
 ];

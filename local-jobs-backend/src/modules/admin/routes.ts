@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { wrap } from '../../platform/http/respond';
+import { upload } from '../../platform/http/upload';
 import { validate } from '../../platform/http/validate';
 import * as controller from './controller';
 import * as people from './people.controller';
@@ -48,6 +49,14 @@ adminRoutes.get('/api/admin/team', allow('admins.manage'), wrap(controller.listT
 adminRoutes.post('/api/admin/team', allow('admins.manage'), validate({ body: s.addTeamMemberBody }), wrap(controller.addTeamMember));
 adminRoutes.put('/api/admin/team/:userId', allow('admins.manage'), validate({ params: s.userParams, body: s.teamRoleBody }), wrap(controller.changeTeamRole));
 adminRoutes.delete('/api/admin/team/:userId', allow('admins.manage'), user, wrap(controller.removeTeamMember));
+
+// Testimonials on the landing page: owner only, since they speak for the company.
+const testimonial = validate({ params: s.testimonialParams });
+adminRoutes.get('/api/admin/testimonials', allow('content.manage'), wrap(controller.listTestimonials));
+adminRoutes.post('/api/admin/testimonials', allow('content.manage'), validate({ body: s.createTestimonialBody }), wrap(controller.createTestimonial));
+adminRoutes.put('/api/admin/testimonials/:testimonialId', allow('content.manage'), validate({ params: s.testimonialParams, body: s.editTestimonialBody }), wrap(controller.editTestimonial));
+adminRoutes.delete('/api/admin/testimonials/:testimonialId', allow('content.manage'), testimonial, wrap(controller.deleteTestimonial));
+adminRoutes.post('/api/admin/testimonials/:testimonialId/photo', allow('content.manage'), testimonial, upload.single('photo'), wrap(controller.setTestimonialPhoto));
 
 adminRoutes.get('/api/admin/audit-logs', allow('audit.view'), validate({ query: s.auditQuery }), wrap(controller.auditLog));
 

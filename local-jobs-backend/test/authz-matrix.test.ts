@@ -6,6 +6,8 @@ import { IDS } from './helpers/fixtures';
 import { PNG_1PX } from './helpers/mocks';
 import { runAuthzMatrix, type RouteCase, OK, DENY, all, PUBLIC, AUTHED, WORKER_ONLY, WORKER_OWNER, EMPLOYER_ONLY, EMPLOYER_OWNER, ADMIN_ONLY, REMOVED, future } from './helpers/authz';
 
+const NO_TESTIMONIAL = '00000000-0000-4000-8000-000000000000';
+
 const ROUTES: RouteCase[] = [
   // ---- infrastructure ----
   { method: 'get', path: '/health', expect: PUBLIC },
@@ -120,6 +122,12 @@ const ROUTES: RouteCase[] = [
   { method: 'post', path: '/api/admin/team', body: { phone: '9000000302', role: 'support' }, expect: ADMIN_ONLY },
   { method: 'put', path: '/api/admin/team/user-admin-support', body: { role: 'support' }, expect: { ...ADMIN_ONLY, admin: 404 } },
   { method: 'delete', path: '/api/admin/team/user-admin-support', expect: { ...ADMIN_ONLY, admin: 404 } },
+  { method: 'get', path: '/api/admin/testimonials', expect: ADMIN_ONLY },
+  { method: 'post', path: '/api/admin/testimonials', body: { author_name: 'Test Person', quote: 'A quote long enough to pass.', consent: true }, expect: ADMIN_ONLY },
+  // No testimonial has this id, so the owner gets 404; nobody else gets past the permission check.
+  { method: 'put', path: `/api/admin/testimonials/${NO_TESTIMONIAL}`, body: { is_active: false }, expect: { ...ADMIN_ONLY, admin: 404 } },
+  { method: 'delete', path: `/api/admin/testimonials/${NO_TESTIMONIAL}`, expect: { ...ADMIN_ONLY, admin: 404 } },
+  { method: 'post', path: `/api/admin/testimonials/${NO_TESTIMONIAL}/photo`, upload: { field: 'photo', documentType: 'photo' }, expect: { ...ADMIN_ONLY, admin: 404 } },
   { method: 'get', path: '/api/admin/reviews', expect: ADMIN_ONLY },
   { method: 'put', path: `/api/admin/reviews/${IDS.RV1}/hide`, expect: ADMIN_ONLY },
   { method: 'put', path: `/api/admin/reviews/${IDS.RV1}/show`, expect: ADMIN_ONLY },

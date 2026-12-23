@@ -11,6 +11,7 @@ export default {
     audit: 'ऑडिट लॉग',
     billing: 'पेमेंट',
     team: 'एडमिन टीम',
+    testimonials: 'लोगों की राय',
     menu: 'मेन्यू',
     close: 'बंद करें',
   },
@@ -42,6 +43,7 @@ export default {
       audit: 'किसने क्या और कब बदला',
       billing: 'पेमेंट के स्विच और प्लान की सीमा',
       team: 'कौन यह कंसोल इस्तेमाल कर सकता है, किस भूमिका में',
+      testimonials: 'होम पेज पर असली यूज़र की बातें',
     },
   },
   adminQueues: {

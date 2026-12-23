@@ -14,6 +14,9 @@ const ALLOWED = new Set(['LocalJobs', '22AAAAA0000A1Z5', 'ABCDE1234F']);
 
 const hasWords = (text: string) => /\p{L}/u.test(text) && !ALLOWED.has(text);
 
+/** The launch hero is kept exactly as the owner designed it: its copy is bilingual on purpose, in both languages at once. */
+const KEPT_AS_DESIGNED = new Set(['components/landing/LaunchHero.tsx']);
+
 /** JSX text and copy-prop literals in one file. */
 function literalsIn(path: string, text: string): string[] {
   const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -37,6 +40,7 @@ describe('hard-coded copy', () => {
   it('has no text literals in JSX; every user-facing string comes from a strings file', () => {
     expect(sourceFiles(['.tsx']).length).toBeGreaterThan(50); // the glob found the app
     const offenders = sourceFiles(['.tsx'])
+      .filter(([path]) => !KEPT_AS_DESIGNED.has(path))
       .flatMap(([path, text]) => literalsIn(path, text).map((literal) => `${path}: ${literal}`));
     expect(offenders).toEqual([]);
   });

@@ -104,7 +104,7 @@ const FIXTURES: Record<string, unknown> = {
   '/api/workers/invites': JOBS.slice(0, 1),
   '/api/admin/billing': { settings: { employer_payments_enabled: false, worker_payments_enabled: false, free_active_job_limit: 10 }, readiness: { razorpay_keys: false, webhook_secret: false, mock: true }, impact: { employers_total: 312, employers_with_zero_credits: 40, active_paid_subscriptions: 3 }, updated_by_name: 'Admin', updated_at: ago(2 * DAY) },
   '/api/admin/reviews': REVIEWS,
-  '/api/admin/me': { role: 'super_admin', permissions: ['dashboard.view', 'queues.view', 'verification.decide', 'jobs.moderate', 'reports.handle', 'users.view', 'users.ban', 'audit.view', 'reviews.moderate', 'billing.manage'] },
+  '/api/admin/me': { role: 'super_admin', permissions: ['dashboard.view', 'queues.view', 'verification.decide', 'jobs.moderate', 'reports.handle', 'users.view', 'users.ban', 'audit.view', 'reviews.moderate', 'billing.manage', 'content.manage'] },
   '/api/admin/dashboard': { totalWorkers: 1240, totalEmployers: 312, totalJobs: 508, totalApplications: 4410 },
   '/api/admin/queues': { employer_verification: { total: 1, age_hours: 30, sla: 'amber' }, worker_id_check: { total: 0, age_hours: 0, sla: 'ok' }, flagged_jobs: { total: 0, age_hours: 0, sla: 'ok' }, reports: { total: 1, age_hours: 2, sla: 'ok' } },
   '/api/admin/queues/employer_verification': QUEUE,
@@ -112,6 +112,8 @@ const FIXTURES: Record<string, unknown> = {
   '/api/admin/reports': [REPORT],
   '/api/admin/users': [{ id: 'e-9', phone: '9811100001', role: 'employer', name: 'Sharma Traders', is_active: true, created_at: ago(30 * DAY) }],
   '/api/admin/users/e-9/360': USER_360,
+  // A made-up entry for the screen test only; production never ships sample testimonials.
+  '/api/admin/testimonials': [{ id: 'tm-1', quote: 'Test quote for the accessibility run.', quote_hindi: 'सुलभता जाँच के लिए नमूना वाक्य।', author_name: 'Test Person', author_role: 'Delivery rider', author_company: 'Testpur', photo_url: null, is_active: true, display_order: 0, created_at: ago(DAY) }],
   '/api/admin/audit-logs': [{ id: 'l1', admin_id: 'a-1', admin_phone: '9999900099', action: 'verify_employer', target_type: 'user', target_id: 'e-8', created_at: ago(5 * 3_600_000) }],
 };
 

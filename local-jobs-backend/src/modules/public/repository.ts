@@ -94,7 +94,9 @@ export function activeTestimonials() {
     .selectFrom('testimonials')
     .select(['id', 'quote', 'quote_hindi', 'author_name', 'author_role', 'author_company', 'photo_url', 'display_order'])
     .where('is_active', '=', true)
+    // Same order as the admin list, so the console's preview matches the site on ties.
     .orderBy('display_order', 'asc')
+    .orderBy('created_at', 'asc')
     .execute();
 }
 

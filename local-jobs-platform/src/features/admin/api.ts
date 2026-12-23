@@ -23,7 +23,7 @@ export interface AdminStats {
 export type AdminPermission =
   | 'dashboard.view' | 'queues.view' | 'verification.decide' | 'jobs.moderate' | 'reports.handle'
   | 'reviews.moderate' | 'users.view' | 'users.ban' | 'users.delete' | 'users.credentials' | 'audit.view' | 'billing.manage'
-  | 'admins.manage';
+  | 'admins.manage' | 'content.manage';
 
 export interface AdminJob {
   id: string;

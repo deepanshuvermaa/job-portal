@@ -59,6 +59,7 @@ const AdminReviewsPage = page(() => import('./features/admin/pages/AdminReviewsP
 const AdminRoleGate = page(() => import('./features/admin/components/AdminRoleGate'), 'AdminRoleGate');
 const AdminPostJobPage = page(() => import('./features/admin/pages/AdminPostJobPage'), 'AdminPostJobPage');
 const AdminTeamPage = page(() => import('./features/admin/pages/AdminTeamPage'), 'AdminTeamPage');
+const AdminTestimonialsPage = page(() => import('./features/admin/pages/AdminTestimonialsPage'), 'AdminTestimonialsPage');
 const PasswordPage = page(() => import('./features/account/pages/PasswordPage'), 'PasswordPage');
 const Notifications = page(() => import('./pages/Notifications'), 'Notifications');
 const NotificationSettings = page(() => import('./features/notifications/pages/NotificationSettings'), 'NotificationSettings');
@@ -183,6 +184,7 @@ const App: React.FC = () => {
               <Route path="/admin/audit" element={<AdminAuditPage />} />
               <Route path="/admin/billing" element={<AdminBillingPage />} />
               <Route path="/admin/team" element={<AdminTeamPage />} />
+              <Route path="/admin/testimonials" element={<AdminTestimonialsPage />} />
             </Route>
           </Route>
 

@@ -80,7 +80,7 @@ export interface AuditEntry {
   /** Null for actions the system takes on its own, such as asking for re-verification. */
   adminId: string | null;
   action: string;
-  targetType: 'user' | 'job' | 'connection' | 'application' | 'report' | 'review' | 'setting';
+  targetType: 'user' | 'job' | 'connection' | 'application' | 'report' | 'review' | 'setting' | 'testimonial';
   targetId: string;
   details?: Record<string, JsonValue>;
   ip?: string;

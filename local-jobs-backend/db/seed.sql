@@ -39,11 +39,7 @@ INSERT INTO public.jobs (id, employer_id, title, description, job_type, employme
   ('d0000000-0000-4000-8000-000000000006', 'demo-employer-1', 'Office Cleaner',   'Mornings, six days a week.',         'cleaner',  'part-time',  'Vijay Nagar',    'Indore',  'Madhya Pradesh', 6000,  8000, 'monthly', ARRAY['cleaning'],         1, 'open')
 ON CONFLICT (id) DO NOTHING;
 
--- Clearly labelled samples, so nobody mistakes them for customer quotes.
-INSERT INTO public.testimonials (id, quote, quote_hindi, author_name, author_role, author_company, display_order) VALUES
-  ('00000000-0000-4000-8000-000000000001', 'Sample testimonial for local development.', 'स्थानीय विकास के लिए नमूना प्रशंसापत्र।', 'Sample Employer', 'Demo role', 'Demo Kirana Store',  1),
-  ('00000000-0000-4000-8000-000000000002', 'Another sample testimonial.',               'एक और नमूना प्रशंसापत्र।',               'Sample Worker',   'Demo role', NULL,                 2)
-ON CONFLICT (id) DO NOTHING;
+-- No testimonials: the landing page shows only real ones, which the owner adds in the admin console.
 
 -- Credits go through the same function the API uses, so the ledger stays consistent.
 SELECT public.grant_credits('demo-employer-1', 5, 'seed', 'seed:demo-employer-1');

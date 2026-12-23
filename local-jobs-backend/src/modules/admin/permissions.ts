@@ -27,6 +27,8 @@ export const PERMISSIONS = [
   'billing.manage',
   /** Who has console access and with which role. */
   'admins.manage',
+  /** What the public site shows as an endorsement (testimonials): it speaks for the company, so owner only. */
+  'content.manage',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 

@@ -128,3 +128,28 @@ export type TemporaryPasswordInput = z.infer<typeof temporaryPasswordBody>;
 export const teamRoleBody = z.object({ role: z.enum(ADMIN_ROLES) });
 export const addTeamMemberBody = teamRoleBody.extend({ phone: mobileNumber });
 export type AddTeamMemberInput = z.infer<typeof addTeamMemberBody>;
+
+export const testimonialParams = z.object({ testimonialId: z.string().uuid() });
+
+/** A real person's words for the landing page. `author_role` is their work; `author_company` their business and/or city. */
+const testimonialFields = z.object({
+  author_name: z.string().trim().min(2, 'Write their name').max(80),
+  author_role: optionalText(80),
+  author_company: optionalText(120),
+  quote: z.string().trim().min(10, 'Write at least 10 characters').max(400),
+  quote_hindi: optionalText(400),
+  is_active: z.boolean(),
+  display_order: z.number().int().min(0).max(9999),
+});
+
+/** Publishing someone's name and words needs their agreement; it is recorded in the audit entry, not a column. */
+export const createTestimonialBody = testimonialFields.extend({
+  is_active: testimonialFields.shape.is_active.default(true),
+  display_order: testimonialFields.shape.display_order.default(0),
+  consent: z.literal(true, { errorMap: () => ({ message: 'Confirm that this person agreed to be shown on the website' }) }),
+});
+export type CreateTestimonialInput = z.infer<typeof createTestimonialBody>;
+
+/** Any subset of the fields: hiding one sends only `is_active`. */
+export const editTestimonialBody = testimonialFields.partial().refine(b => Object.keys(b).length > 0, { message: 'Nothing to change' });
+export type EditTestimonialInput = z.infer<typeof editTestimonialBody>;

@@ -11,6 +11,7 @@ export default {
     audit: 'Audit log',
     billing: 'Payments',
     team: 'Admin team',
+    testimonials: 'Testimonials',
     menu: 'Menu',
     close: 'Close',
   },
@@ -42,6 +43,7 @@ export default {
       audit: 'Who changed what, and when',
       billing: 'Payment switches and plan limits',
       team: 'Who can use this console, and with which role',
+      testimonials: "Real users' words on the home page",
     },
   },
   adminQueues: {
