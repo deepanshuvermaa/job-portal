@@ -13,6 +13,10 @@ const ROUTES: RouteCase[] = [
 
   // ---- auth ----
   { method: 'get', path: '/api/auth/me', expect: AUTHED },
+  // Open to anyone; its answers are tested in admin/assisted.test.ts. A bad body shows no token gate stands in front.
+  { method: 'post', path: '/api/auth/password/login', body: { phone: '123', password: 'x' }, expect: all(400) },
+  // Admin accounts sign in with an OTP only, so they cannot set a password.
+  { method: 'put', path: '/api/auth/password', body: { new_password: 'first-password' }, expect: { anon: 401, worker: OK, otherWorker: OK, employer: OK, otherEmployer: OK, admin: 403 } },
 
   // ---- removed endpoints (CONTRACTS §4 "Removed") ----
   { method: 'post', path: '/api/auth/send-otp', body: { phone: '9000000001' }, expect: REMOVED },
@@ -93,6 +97,18 @@ const ROUTES: RouteCase[] = [
   { method: 'put', path: `/api/admin/connections/${IDS.C1}/approve`, expect: REMOVED },
   { method: 'put', path: `/api/admin/connections/${IDS.C1}/reject`, body: { admin_notes: 'No' }, expect: REMOVED },
   { method: 'get', path: '/api/admin/jobs/all', expect: ADMIN_ONLY },
+  {
+    method: 'post',
+    path: '/api/admin/jobs',
+    body: {
+      employer: { phone: '9000000202', contact_person: 'Ramesh Patil', business_name: 'Patil Tea Stall', city: 'Pune' },
+      job: { title: 'Tea stall helper', description: 'Serve tea', job_type: 'helper', employment_type: 'full-time', city: 'Pune' },
+      consent: true,
+    },
+    expect: ADMIN_ONLY,
+  },
+  { method: 'put', path: `/api/admin/users/${IDS.W2}/password`, body: { password: 'temporary-pass' }, expect: ADMIN_ONLY },
+  { method: 'post', path: `/api/admin/users/${IDS.W2}/sessions/revoke`, expect: ADMIN_ONLY },
   { method: 'get', path: '/api/admin/applications', expect: REMOVED },
   { method: 'put', path: `/api/admin/applications/${IDS.APP2}`, body: { action: 'approve' }, expect: REMOVED },
   { method: 'get', path: '/api/admin/reports', expect: ADMIN_ONLY },
@@ -100,6 +116,10 @@ const ROUTES: RouteCase[] = [
   { method: 'put', path: `/api/admin/users/${IDS.W2}/ban`, expect: ADMIN_ONLY },
   { method: 'put', path: `/api/admin/users/${IDS.W2}/unban`, expect: ADMIN_ONLY },
   { method: 'delete', path: `/api/admin/users/${IDS.W2}`, body: { confirm: IDS.W2 }, expect: ADMIN_ONLY },
+  { method: 'get', path: '/api/admin/team', expect: ADMIN_ONLY },
+  { method: 'post', path: '/api/admin/team', body: { phone: '9000000302', role: 'support' }, expect: ADMIN_ONLY },
+  { method: 'put', path: '/api/admin/team/user-admin-support', body: { role: 'support' }, expect: { ...ADMIN_ONLY, admin: 404 } },
+  { method: 'delete', path: '/api/admin/team/user-admin-support', expect: { ...ADMIN_ONLY, admin: 404 } },
   { method: 'get', path: '/api/admin/reviews', expect: ADMIN_ONLY },
   { method: 'put', path: `/api/admin/reviews/${IDS.RV1}/hide`, expect: ADMIN_ONLY },
   { method: 'put', path: `/api/admin/reviews/${IDS.RV1}/show`, expect: ADMIN_ONLY },
@@ -153,6 +173,9 @@ const ROUTES: RouteCase[] = [
   { method: 'get', path: '/api/public/testimonials', expect: PUBLIC },
   { method: 'get', path: '/api/public/employer-logos', expect: PUBLIC },
   { method: 'get', path: '/api/public/salary-insights?city=Pune', expect: PUBLIC },
+  { method: 'get', path: '/api/public/seo/page?path=/jobs-in-pune', expect: PUBLIC },
+  // A page that fits the grammar but names no known city is still data (status 404 inside), so 200 for everyone.
+  { method: 'get', path: '/api/public/seo/page?path=/jobs-in-nowhere-city', expect: PUBLIC },
 
   // ---- payments & subscriptions ----
   { method: 'get', path: '/api/payments/packs', expect: PUBLIC },

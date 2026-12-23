@@ -2,6 +2,8 @@ export { Button, type ButtonProps } from './Button';
 export { ButtonLink, type ButtonLinkProps } from './ButtonLink';
 export { buttonClasses, type ButtonVariant, type ButtonSize } from './buttonStyles';
 export { Input, type InputProps } from './Input';
+export { VoiceSearchButton, type VoiceSearchButtonProps } from './VoiceSearchButton';
+export { PasswordInput, type PasswordInputProps } from './PasswordInput';
 export { Select, type SelectProps } from './Select';
 export { Textarea, type TextareaProps } from './Textarea';
 export { Card, type CardProps } from './Card';

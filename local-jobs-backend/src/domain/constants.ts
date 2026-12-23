@@ -79,6 +79,11 @@ export const ERROR_CODES = [
   'INTERVIEW_ALREADY_SCHEDULED',
   'POSTING_SUSPENDED',
   'CONTACT_REVOKED',
+  /** Password sign-in: one answer for an unknown number and a wrong password, so neither can be told apart. */
+  'WRONG_PASSWORD',
+  'PASSWORD_LOCKED',
+  /** A temporary password an admin set, not replaced in time. */
+  'PASSWORD_EXPIRED',
   'INTERNAL',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];

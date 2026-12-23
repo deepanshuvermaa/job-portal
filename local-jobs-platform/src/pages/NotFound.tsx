@@ -1,14 +1,25 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 
 import { Home, MapPinOff, Search } from 'lucide-react';
 import { ButtonLink } from '../shared/ui';
 import { useI18n } from '../shared/lib/i18n';
 import { roleHome } from '../shared/lib/routes';
+import { useDocumentTitle } from '../shared/lib/useDocumentTitle';
 import { useAuthStore } from '../store/authStore';
 
 export const NotFound: React.FC = () => {
   const { t } = useI18n();
   const role = useAuthStore((s) => s.user?.role);
+  useDocumentTitle(t('notFound.title'));
+  // Every app path is served with status 200, so this is how search engines learn not to index the page.
+  useEffect(() => {
+    const robots = document.head.querySelector('meta[name="robots"]');
+    const before = robots?.getAttribute('content');
+    robots?.setAttribute('content', 'noindex');
+    return () => {
+      if (before) robots?.setAttribute('content', before);
+    };
+  }, []);
 
   return (
     <main className="min-h-screen bg-gray-50 flex items-center justify-center px-4">

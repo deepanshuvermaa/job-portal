@@ -83,7 +83,8 @@ export async function anonymise(userId: string, trx: Executor, at: Date): Promis
     .updateTable('worker_profiles')
     .set({
       full_name: 'Deleted user', date_of_birth: null, gender: null, address: null, city: null, pincode: null, latitude: null, longitude: null,
-      aadhaar_front_url: null, aadhaar_back_url: null, aadhaar_last4: null, aadhaar_name: null, photo_url: null, profile_photo_url: null,
+      aadhaar_front_url: null, aadhaar_back_url: null, aadhaar_last4: null, aadhaar_name: null, aadhaar_sha256: null, id_check: null,
+      photo_url: null, profile_photo_url: null,
       resume_url: null, contact_phone: null, bio: null, skills: null, preferred_locations: null, alternate_phones: null, references: null, work_history: null,
       locality: null, languages: null, voice_intro_url: null,
     })
@@ -105,6 +106,7 @@ export async function anonymise(userId: string, trx: Executor, at: Date): Promis
   await trx.deleteFrom('push_tokens').where('user_id', '=', userId).execute();
   await trx.deleteFrom('notification_preferences').where('user_id', '=', userId).execute();
   await trx.deleteFrom('admin_user_notes').where('user_id', '=', userId).execute();
+  await trx.deleteFrom('user_passwords').where('user_id', '=', userId).execute();
 }
 
 export type ErasureStep = 'assets' | 'auth';

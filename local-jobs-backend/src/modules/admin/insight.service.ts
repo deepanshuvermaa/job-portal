@@ -3,8 +3,8 @@ import { AppError } from '../../platform/http/app-error';
 import * as repo from './insight.repository';
 import type { AuditQuery, SearchUsersQuery } from './schemas';
 
-export async function searchUsers({ q, page, limit, include_deleted }: SearchUsersQuery) {
-  const { rows, total } = await repo.searchUsers(q, { page, limit }, include_deleted);
+export async function searchUsers({ q, page, limit, include_deleted, role }: SearchUsersQuery) {
+  const { rows, total } = await repo.searchUsers(q, { page, limit }, include_deleted, role);
   return { rows, page: { page, limit, total } };
 }
 

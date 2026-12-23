@@ -11,7 +11,7 @@ const outbox = (userId: string) => db.selectFrom('notification_outbox').select([
 describe('review queues', () => {
   it('lists the oldest first with SLA age: amber over 24 h, red over 48 h', async () => {
     await db.updateTable('worker_profiles').set({ verification_status: 'pending', created_at: hoursAgo(10) }).where('user_id', '=', IDS.W1).execute();
-    await db.updateTable('worker_profiles').set({ verification_status: 'pending', created_at: hoursAgo(30) }).where('user_id', '=', IDS.W2).execute();
+    await db.updateTable('worker_profiles').set({ verification_status: 'pending', created_at: hoursAgo(30), aadhaar_front_url: 'cld:job-platform/workers/user-worker-2/aadhaar_front-1' }).where('user_id', '=', IDS.W2).execute();
     await db.insertInto('reports').values({ reporter_id: IDS.W1, reported_user_id: IDS.E2, reason: 'fraud', description: 'x', status: 'pending', created_at: hoursAgo(60) }).execute();
 
     const workers = await as('admin').get('/api/admin/queues/worker_id_check');

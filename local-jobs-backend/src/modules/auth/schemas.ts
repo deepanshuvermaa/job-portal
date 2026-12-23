@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { SIGNUP_ROLES } from '../../domain/constants';
-import { requiredText } from '../../platform/http/validate';
+import { mobileNumber, requiredText } from '../../platform/http/validate';
 import { employerProfileShape } from '../employers/schemas';
 import { workerProfileShape } from '../workers/schemas';
 
@@ -31,6 +31,16 @@ export const registerEmployerBody = z.object({
   business_name: requiredText(150),
 });
 export type RegisterEmployerBody = z.infer<typeof registerEmployerBody>;
+
+/** Long enough to resist guessing, short enough to type on a phone. Checked against the phone number in the service. */
+export const newPassword = z.string().min(8, 'Use at least 8 characters').max(128, 'Use at most 128 characters');
+
+export const passwordLoginBody = z.object({ phone: mobileNumber, password: z.string().min(1, 'Enter your password').max(128) });
+export type PasswordLoginBody = z.infer<typeof passwordLoginBody>;
+
+/** `current_password` is needed once the account has a password, unless the session began with an OTP (see setOwnPassword). */
+export const setPasswordBody = z.object({ current_password: z.string().max(128).optional(), new_password: newPassword });
+export type SetPasswordBody = z.infer<typeof setPasswordBody>;
 
 export const refreshBody = z.object({ refreshToken: z.string().min(1).max(5000) });
 export type RefreshBody = z.infer<typeof refreshBody>;

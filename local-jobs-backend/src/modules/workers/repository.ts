@@ -20,6 +20,7 @@ const OWN_PROFILE_COLUMNS = [
   'aadhaar_last4',
   'aadhaar_name',
   'ocr_verified',
+  'id_check',
   'skills',
   'experience_years',
   'experience_band',
@@ -73,22 +74,6 @@ export async function setDocument(userId: string, column: WorkerDocumentColumn, 
   await conn
     .updateTable('worker_profiles')
     .set({ [column]: stored })
-    .where('user_id', '=', userId)
-    .execute();
-}
-
-export async function saveAadhaarScan(
-  userId: string,
-  scan: { last4: string; name: string | null; confidence: number },
-): Promise<void> {
-  await db
-    .updateTable('worker_profiles')
-    .set({
-      aadhaar_last4: scan.last4,
-      aadhaar_name: scan.name,
-      ocr_confidence: scan.confidence,
-      ocr_verified: scan.confidence > 80,
-    })
     .where('user_id', '=', userId)
     .execute();
 }

@@ -7,6 +7,7 @@ import { JOB_CATEGORIES, WORKER_SKILLS_MAX } from '../../../utils/constants';
 import { AutosaveInput } from '../../profile/components/AutosaveInput';
 import { ChoiceSection } from '../../profile/components/ChoiceSection';
 import { SectionCard } from '../../profile/components/SectionCard';
+import { VerifyId } from '../../profile/components/VerifyId';
 import { VoiceIntro } from '../../profile/components/VoiceIntro';
 import { useAutosave } from '../../profile/useAutosave';
 import { useUploadWorkerPhoto, type WorkerProfile } from '../api';
@@ -113,6 +114,7 @@ export const WorkerProfileForm: React.FC<{ profile: WorkerProfile }> = ({ profil
       <SectionCard id="locality_section" title={t('profile.locality.title')} hint={t('profile.locality.hint')}>
         {text('locality', t('profile.locality.label'), { placeholder: t('profile.locality.placeholder'), maxLength: 100 })}
       </SectionCard>
+      <VerifyId profile={profile} />
       <VoiceIntro url={profile.voice_intro_url} />
       <SectionCard id="basics" title={t('profile.basics.title')}>
         {text('full_name', t('workerProfile.fullName'), { required: true, autoComplete: 'name', maxLength: 100 })}

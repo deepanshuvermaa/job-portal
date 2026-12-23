@@ -1,578 +1,340 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import type { LucideIcon } from 'lucide-react';
 import {
-  ArrowRight, MapPin, Shield, Zap, Users, Briefcase, Phone, Search, Check, Star, Clock,
-  Bike, Car, Wrench, HandHelping, ShieldCheck, ChefHat, ShowerHead, Store, SprayCan, Scissors, PaintRoller,
+  ArrowRight, BadgeCheck, Bike, Car, ChefHat, Check, Factory, FileX, HandHelping, IndianRupee, Languages, LockKeyhole,
+  MapPin, PhoneCall, ShieldAlert, ShieldCheck, ShowerHead, SprayCan, Store, UtensilsCrossed, Wrench, Zap,
 } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
+import { roleHome } from '../shared/lib/routes';
+import { Button, ButtonLink, Input, VoiceSearchButton } from '../shared/ui';
 import CityAutocomplete from '../components/shared/CityAutocomplete';
-import { JOB_CATEGORIES } from '../utils/constants';
-import { WorkTypesStrip } from '../components/landing/WorkTypesStrip';
-import { TestimonialsSection } from '../components/landing/TestimonialsSection';
-import { FAQSection } from '../components/landing/FAQSection';
+import { PublicHeader } from '../components/landing/PublicHeader';
 import { SEOFooter } from '../components/landing/SEOFooter';
-import { api } from '../services/api';
+import { FAQSection } from '../components/landing/FAQSection';
+import { TestimonialsSection } from '../components/landing/TestimonialsSection';
+import { CityArt } from '../features/cities/CityArtImage';
+import { useOpenJobsCount } from '../features/auth/api';
+import { fill, kindJobs, useLandingStrings, type LandingStrings } from '../features/landing/strings';
+import { listingPath } from '../features/seo/paths';
+import { FEATURED_CITIES } from '../features/seo/places';
+import type { JobCategory, Language } from '../types';
 
-// ─── ScrollReveal ────────────────────────────────────────────────
-const ScrollReveal: React.FC<{ children: React.ReactNode; className?: string; delay?: number }> = ({
-  children, className = '', delay = 0
-}) => {
-  const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
+const KIND_ICONS: Record<JobCategory, LucideIcon> = {
+  driver: Car,
+  delivery: Bike,
+  helper: HandHelping,
+  cook: ChefHat,
+  security: ShieldCheck,
+  sales: Store,
+  waiter: UtensilsCrossed,
+  cleaner: SprayCan,
+  'factory-worker': Factory,
+  electrician: Zap,
+  plumber: ShowerHead,
+  mechanic: Wrench,
+};
+const KINDS = Object.keys(KIND_ICONS) as JobCategory[];
+const POPULAR_KINDS = ['driver', 'delivery', 'part-time', 'fresher', 'helper', 'cook'];
+const TRUST_ICONS: LucideIcon[] = [IndianRupee, PhoneCall, FileX];
+const WHY_ICONS: LucideIcon[] = [MapPin, LockKeyhole, BadgeCheck, Languages];
+const POST_JOB = '/auth/phone?intent=employer&next=%2Femployer%2Fpost-job';
 
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => { if (entry.isIntersecting) setVisible(true); },
-      { threshold: 0.1 }
-    );
-    if (ref.current) observer.observe(ref.current);
-    return () => observer.disconnect();
-  }, []);
+const SectionTitle: React.FC<{ id: string; title: string; subtitle?: string }> = ({ id, title, subtitle }) => (
+  <div className="max-w-2xl">
+    <h2 id={id} className="text-3xl font-semibold tracking-tight text-gray-900 sm:text-4xl">{title}</h2>
+    {subtitle && <p className="mt-2 text-lg text-gray-600">{subtitle}</p>}
+  </div>
+);
+
+const Hero: React.FC<{ s: LandingStrings; lang: Language }> = ({ s, lang }) => {
+  const navigate = useNavigate();
+  const { data: openJobs } = useOpenJobsCount({ desktopOnly: false });
+  const [keyword, setKeyword] = useState('');
+  const [city, setCity] = useState('');
+
+  const search = (event: React.FormEvent) => {
+    event.preventDefault();
+    const params = new URLSearchParams();
+    if (keyword.trim()) params.set('keyword', keyword.trim());
+    if (city.trim()) params.set('city', city.trim());
+    const query = params.toString();
+    navigate(query ? `/jobs?${query}` : '/jobs');
+  };
 
   return (
-    <div
-      ref={ref}
-      className={`transition-all duration-700 ${className}`}
-      style={{
-        opacity: visible ? 1 : 0,
-        transform: visible ? 'translateY(0)' : 'translateY(24px)',
-        transitionDelay: `${delay}ms`,
-      }}
-    >
-      {children}
-    </div>
+    <section aria-labelledby="hero-title" className="bg-gradient-to-b from-primary-50 via-white to-white">
+      <div className="mx-auto grid max-w-6xl items-center gap-6 px-4 pb-12 pt-4 sm:px-6 sm:pt-8 lg:grid-cols-[1fr_1.05fr] lg:gap-12 lg:pb-16 lg:pt-12">
+        <div className="overflow-hidden rounded-2xl shadow-lg ring-1 ring-black/5 aspect-[2/1] sm:aspect-[16/9] sm:rounded-3xl lg:order-2">
+          <CityArt city="lucknow" priority sizes="(min-width: 1152px) 560px, (min-width: 1024px) 50vw, 100vw" />
+        </div>
+        <div className="min-w-0 lg:order-1">
+          <h1 id="hero-title" className="text-3xl font-semibold leading-tight tracking-tight text-gray-900 sm:text-5xl">
+            {s.hero.title}
+          </h1>
+          <p className="mt-3 text-lg leading-relaxed text-gray-700 sm:text-xl">{s.hero.subtitle}</p>
+          {openJobs != null && (
+            <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-green-50 px-3 py-1.5 text-base font-semibold text-green-800 ring-1 ring-green-200">
+              <span className="h-2 w-2 rounded-full bg-green-500" aria-hidden="true" />
+              {fill(s.hero.liveJobs, { count: openJobs.toLocaleString('en-IN') })}
+            </p>
+          )}
+          <form role="search" onSubmit={search} className="mt-6 grid gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-lg sm:grid-cols-2 sm:p-5">
+            <Input
+              id="hero-keyword"
+              label={s.hero.what}
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              trailing={<VoiceSearchButton lang={lang} label={s.hero.speak} onText={setKeyword} />}
+              placeholder={s.hero.whatPlaceholder}
+              enterKeyHint="search"
+              maxLength={100}
+            />
+            <div className="flex flex-col gap-1">
+              <label htmlFor="hero-city" className="text-base font-semibold text-gray-800">{s.hero.where}</label>
+              <CityAutocomplete id="hero-city" value={city} onChange={setCity} placeholder={s.hero.wherePlaceholder} className="min-h-[48px]" />
+            </div>
+            <Button type="submit" size="lg" fullWidth className="sm:col-span-2">
+              {s.hero.search}
+              <ArrowRight className="h-5 w-5" aria-hidden="true" />
+            </Button>
+          </form>
+          <div className="mt-5">
+            <p className="text-base font-semibold text-gray-700">{s.hero.popular}</p>
+            <ul className="mt-2 flex flex-wrap gap-2">
+              {POPULAR_KINDS.map((kind) => (
+                <li key={kind}>
+                  <Link
+                    to={listingPath(lang, { kind })}
+                    className="inline-flex min-h-[44px] items-center rounded-full border border-gray-300 bg-white px-4 text-base font-semibold text-gray-800 no-underline hover:border-primary-400 hover:text-primary-700"
+                  >
+                    {kindJobs(s, lang, kind)}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <Link to={POST_JOB} className="mt-6 inline-flex min-h-[44px] items-center gap-2 text-base font-semibold text-primary-700 underline-offset-4 hover:underline">
+            {s.hero.hiring}
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </div>
+      </div>
+    </section>
   );
 };
 
-// ─── Main Landing Page ───────────────────────────────────────────
-// ─── AnimatedCounter ────────────────────────────────────────────
-const AnimatedCounter: React.FC<{ target: number; suffix?: string }> = ({ target, suffix = '' }) => {
-  const ref = useRef<HTMLSpanElement>(null);
-  const [count, setCount] = useState(0);
-  const [started, setStarted] = useState(false);
+const Steps: React.FC<{ title: string; steps: LandingStrings['how']['seekerSteps']; children: React.ReactNode }> = ({ title, steps, children }) => (
+  <div className="flex flex-col rounded-2xl border border-gray-200 bg-white p-6 sm:p-8">
+    <h3 className="text-xl font-semibold text-gray-900">{title}</h3>
+    <ol className="mt-6 flex-1 space-y-6">
+      {steps.map((step, i) => (
+        <li key={step.title} className="flex gap-4">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-600 text-lg font-semibold text-white" aria-hidden="true">
+            {i + 1}
+          </span>
+          <span className="min-w-0">
+            <span className="block text-lg font-semibold text-gray-900">{step.title}</span>
+            <span className="mt-1 block text-base text-gray-600">{step.text}</span>
+          </span>
+        </li>
+      ))}
+    </ol>
+    <div className="mt-8">{children}</div>
+  </div>
+);
 
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => { if (entry.isIntersecting && !started) setStarted(true); },
-      { threshold: 0.3 }
-    );
-    if (ref.current) observer.observe(ref.current);
-    return () => observer.disconnect();
-  }, [started]);
-
-  useEffect(() => {
-    if (!started) return;
-    const duration = 1500;
-    const steps = 40;
-    const increment = target / steps;
-    let current = 0;
-    const timer = setInterval(() => {
-      current += increment;
-      if (current >= target) {
-        setCount(target);
-        clearInterval(timer);
-      } else {
-        setCount(Math.floor(current));
-      }
-    }, duration / steps);
-    return () => clearInterval(timer);
-  }, [started, target]);
-
-  return <span ref={ref}>{count.toLocaleString('en-IN')}{suffix}</span>;
-};
-
+/**
+ * The public front door. Everything is in the chosen language (Hindi by default), and every number or promise is
+ * real: the open-jobs count only when it is large and quick, testimonials only when the team has added real ones.
+ */
 export const LandingPage: React.FC = () => {
   const navigate = useNavigate();
-  const { isAuthenticated, user } = useAuthStore();
-  const [videoLoaded, setVideoLoaded] = useState(false);
-
-  // Dual-intent hero state
-  const [jobKeyword, setJobKeyword] = useState('');
-  const [jobCity, setJobCity] = useState('');
-  const [hireJobType, setHireJobType] = useState('');
-  const [hireCity, setHireCity] = useState('');
-
-  // Dynamic stats
-  const [stats, setStats] = useState({ jobs: 500, workers: 2000, employers: 150 });
+  const { s, lang } = useLandingStrings();
+  const user = useAuthStore((state) => (state.isAuthenticated ? state.user : null));
 
   useEffect(() => {
-    const fetchStats = async () => {
-      try {
-        const { data } = await api.get('/api/public/stats');
-        const s = data.data || data;
-        setStats({
-          jobs: s.jobs || s.totalJobs || 500,
-          workers: s.workers || s.totalWorkers || 2000,
-          employers: s.employers || s.totalEmployers || 150,
-        });
-      } catch {
-        // Fallback to hardcoded
-      }
-    };
-    fetchStats();
-  }, []);
-
-  useEffect(() => {
-    if (isAuthenticated && user) {
-      if (user.role === 'worker') navigate('/worker/dashboard', { replace: true });
-      else if (user.role === 'employer') navigate('/employer/dashboard', { replace: true });
-      else if (user.role === 'admin') navigate('/admin/dashboard', { replace: true });
-    }
-  }, [isAuthenticated, user, navigate]);
+    if (user) navigate(roleHome(user.role), { replace: true });
+  }, [user, navigate]);
 
   return (
-    <div className="bg-white text-gray-900 overflow-x-hidden">
+    <div className="min-h-screen bg-white text-gray-900">
+      <PublicHeader />
+      <main>
+        <Hero s={s} lang={lang} />
 
-      {/* ═══════════════════ HERO ═══════════════════ */}
-      <section className="relative min-h-screen text-white">
-        {/* Gradient fallback (always visible until video loads) */}
-        <div className="absolute inset-0 bg-gradient-to-br from-blue-800 via-blue-900 to-indigo-900 z-0" />
-
-        {/* Video background */}
-        <video
-          autoPlay
-          loop
-          muted
-          playsInline
-          poster={`${import.meta.env.BASE_URL}bgposter.jpg`}
-          onCanPlay={() => setVideoLoaded(true)}
-          className={`absolute inset-0 w-full h-full object-cover z-[1] transition-opacity duration-1000 ${videoLoaded ? 'opacity-100' : 'opacity-0'}`}
-          src={`${import.meta.env.BASE_URL}bgvideo.mp4`}
-        />
-
-        {/* Subtle gradient for text readability */}
-        <div className="absolute inset-0 z-[2] bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
-
-        {/* Navbar */}
-        <div className="relative z-20 px-4 sm:px-6 md:px-12 lg:px-16 pt-4 sm:pt-6">
-          <div className="liquid-glass rounded-xl px-4 py-3 flex items-center justify-between">
-            <span className="text-2xl sm:text-3xl font-bold tracking-tight">LocalJobs</span>
-            <button
-              onClick={() => navigate('/auth/phone')}
-              className="bg-white text-black px-5 sm:px-8 py-2.5 sm:py-3 rounded-lg text-base sm:text-lg font-bold hover:bg-gray-100 transition-colors min-h-[48px]"
-            >
-              लॉगिन करें
-            </button>
-          </div>
-        </div>
-
-        {/* Hero content — dual intent */}
-        <div className="relative z-10 min-h-screen flex flex-col justify-center px-4 sm:px-6 md:px-12 lg:px-16 py-8 sm:py-12 lg:py-16">
-          <div className="max-w-5xl mx-auto w-full">
-            {/* Tagline */}
-            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold leading-tight mb-2 text-center" style={{ letterSpacing: '-0.02em' }}>
-              LocalJobs
-            </h1>
-            <p className="text-xl sm:text-2xl md:text-3xl text-white/80 mb-8 sm:mb-12 text-center font-light">
-              apne shahar mein naukri paaye
-            </p>
-
-            {/* Dual panels */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 mb-8">
-              {/* Left panel: Find a Job */}
-              <div className="backdrop-blur-md bg-white/10 border border-white/20 rounded-2xl p-5 sm:p-7">
-                <div className="flex items-center gap-3 mb-5">
-                  <Search className="w-7 h-7 text-white" />
-                  <div>
-                    <h2 className="text-xl sm:text-2xl font-bold">NAUKRI KHOJEIN</h2>
-                    <p className="text-base text-white/70">Find a Job</p>
-                  </div>
-                </div>
-                <div className="space-y-3">
-                  <input
-                    type="text"
-                    value={jobKeyword}
-                    onChange={(e) => setJobKeyword(e.target.value)}
-                    placeholder="e.g., Delivery Boy, Driver, Cook"
-                    className="w-full px-4 py-3 rounded-lg bg-white/10 border border-white/20 text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-white/40 text-base"
-                  />
-                  <CityAutocomplete
-                    value={jobCity}
-                    onChange={setJobCity}
-                    placeholder="City / शहर"
-                    className="!bg-white/10 !border-white/20 !text-white !placeholder-white/50"
-                  />
-                  <button
-                    onClick={() => navigate(`/jobs?keyword=${encodeURIComponent(jobKeyword)}&city=${encodeURIComponent(jobCity)}`)}
-                    className="w-full bg-white text-blue-700 px-6 py-3 rounded-lg font-bold text-lg hover:bg-gray-100 transition-colors min-h-[48px] flex items-center justify-center gap-2"
-                  >
-                    Search Jobs / नौकरी खोजें
-                    <ArrowRight className="w-5 h-5" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Right panel: Find Workers */}
-              <div className="backdrop-blur-md bg-white/10 border border-white/20 rounded-2xl p-5 sm:p-7">
-                <div className="flex items-center gap-3 mb-5">
-                  <Users className="w-7 h-7 text-white" />
-                  <div>
-                    <h2 className="text-xl sm:text-2xl font-bold">WORKER DHUNDEIN</h2>
-                    <p className="text-base text-white/70">Find Workers</p>
-                  </div>
-                </div>
-                <div className="space-y-3">
-                  <select
-                    value={hireJobType}
-                    onChange={(e) => setHireJobType(e.target.value)}
-                    className="w-full px-4 py-3 rounded-lg bg-white/10 border border-white/20 text-white focus:outline-none focus:ring-2 focus:ring-white/40 text-base"
-                  >
-                    <option value="" className="text-gray-900">Job Type / नौकरी का प्रकार</option>
-                    {JOB_CATEGORIES.map((cat) => (
-                      <option key={cat.value} value={cat.value} className="text-gray-900">{cat.label} / {cat.labelHi}</option>
-                    ))}
-                  </select>
-                  <CityAutocomplete
-                    value={hireCity}
-                    onChange={setHireCity}
-                    placeholder="City / शहर"
-                    className="!bg-white/10 !border-white/20 !text-white !placeholder-white/50"
-                  />
-                  <button
-                    onClick={() => navigate('/auth/phone?redirect=/employer/browse-workers')}
-                    className="w-full bg-white text-blue-700 px-6 py-3 rounded-lg font-bold text-lg hover:bg-gray-100 transition-colors min-h-[48px] flex items-center justify-center gap-2"
-                  >
-                    Search Workers / वर्कर ढूंढें
-                    <ArrowRight className="w-5 h-5" />
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Job types pill — liquid glass */}
-            <div className="text-center">
-              <div className="liquid-glass border border-white/20 px-5 sm:px-6 py-3 sm:py-4 rounded-xl inline-block">
-                <p className="text-xl sm:text-2xl md:text-3xl font-medium">
-                  डिलीवरी · ड्राइवर · मैकेनिक · हेल्पर · सेल्स
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ═══════════════════ STATS ═══════════════════ */}
-      <section className="bg-blue-600 py-8 sm:py-10">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6">
-          <div className="grid grid-cols-3 gap-4 text-center text-white">
-            {[
-              { value: stats.jobs, hi: 'नौकरियां', en: 'Jobs' },
-              { value: stats.workers, hi: 'कामगार', en: 'Workers' },
-              { value: stats.employers, hi: 'नियोक्ता', en: 'Employers' },
-            ].map((stat, i) => (
-              <div key={i}>
-                <div className="text-3xl sm:text-4xl md:text-5xl font-bold">
-                  <AnimatedCounter target={stat.value} suffix="+" />
-                </div>
-                <div className="text-lg sm:text-xl font-semibold mt-1">{stat.hi}</div>
-                <div className="text-sm sm:text-base text-white/70">{stat.en}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ═══════════════════ HOW IT WORKS ═══════════════════ */}
-      <section id="how-it-works" className="py-16 sm:py-24 px-4 sm:px-6 bg-gray-50">
-        <div className="max-w-5xl mx-auto">
-          <ScrollReveal>
-            <div className="text-center mb-12 sm:mb-16">
-              <h2 className="text-4xl sm:text-5xl md:text-6xl font-bold text-gray-900 mb-3">
-                कैसे काम करता है?
-              </h2>
-              <p className="text-xl sm:text-2xl text-gray-500">
-                How It Works — 3 Easy Steps
-              </p>
-            </div>
-          </ScrollReveal>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
-            {[
-              {
-                step: '01',
-                icon: Phone,
-                color: 'bg-blue-100 text-blue-600',
-                hi: 'फ़ोन से साइन अप करें',
-                en: 'Sign Up with Phone',
-                descHi: 'अपना फ़ोन नंबर डालें। OTP आएगा। बस, अकाउंट बन गया। ईमेल की ज़रूरत नहीं।',
-                descEn: 'Enter phone, get OTP, done.',
-              },
-              {
-                step: '02',
-                icon: Search,
-                color: 'bg-green-100 text-green-600',
-                hi: 'नौकरी खोजें या पोस्ट करें',
-                en: 'Find or Post Jobs',
-                descHi: 'कामगार — अपने शहर में नौकरी ढूंढें। नियोक्ता — अपनी ज़रूरत पोस्ट करें। AI सही मैच दिखाएगा।',
-                descEn: 'Workers browse. Employers post. AI matches both.',
-              },
-              {
-                step: '03',
-                icon: Users,
-                color: 'bg-purple-100 text-purple-600',
-                hi: 'सीधा संपर्क करें',
-                en: 'Connect Directly',
-                descHi: 'आवेदन करें, सत्यापित नंबर मिलेगा। कोई बिचौलिया नहीं। कोई फीस नहीं।',
-                descEn: 'Apply, get verified contact. No middlemen.',
-              },
-            ].map((item, i) => (
-              <ScrollReveal key={i} delay={i * 150}>
-                <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-gray-100 hover:shadow-lg transition-shadow h-full">
-                  <div className={`w-16 h-16 sm:w-20 sm:h-20 ${item.color} rounded-2xl flex items-center justify-center mb-5`}>
-                    <item.icon className="w-8 h-8 sm:w-10 sm:h-10" />
-                  </div>
-                  <div className="text-gray-400 text-base font-medium mb-2">Step {item.step}</div>
-                  <h3 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-1">{item.hi}</h3>
-                  <p className="text-lg sm:text-xl text-blue-600 font-medium mb-4">{item.en}</p>
-                  <p className="text-lg sm:text-xl text-gray-700 leading-relaxed mb-2">{item.descHi}</p>
-                  <p className="text-base text-gray-500">{item.descEn}</p>
-                </div>
-              </ScrollReveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ═══════════════════ FEATURES ═══════════════════ */}
-      <section id="features" className="py-16 sm:py-24 px-4 sm:px-6 bg-white">
-        <div className="max-w-5xl mx-auto">
-          <ScrollReveal>
-            <div className="text-center mb-12 sm:mb-16">
-              <h2 className="text-4xl sm:text-5xl md:text-6xl font-bold text-gray-900 mb-3">
-                LocalJobs क्यों चुनें?
-              </h2>
-              <p className="text-xl sm:text-2xl text-gray-500">
-                Why Choose LocalJobs?
-              </p>
-            </div>
-          </ScrollReveal>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
-            {[
-              {
-                icon: MapPin,
-                bgColor: 'bg-blue-50',
-                iconColor: 'text-blue-600',
-                borderColor: 'border-blue-100',
-                hi: 'अपने पास की नौकरी',
-                en: 'Hyperlocal Jobs',
-                descHi: 'अपने मोहल्ले और शहर में ही नौकरी पाएं। दूर जाने की ज़रूरत नहीं।',
-                checks: ['शहर के अनुसार खोज', 'एरिया लेवल मिलान'],
-              },
-              {
-                icon: Shield,
-                bgColor: 'bg-green-50',
-                iconColor: 'text-green-600',
-                borderColor: 'border-green-100',
-                hi: 'सत्यापित प्रोफाइल',
-                en: 'Verified Profiles',
-                descHi: 'सभी कामगार और नियोक्ता आधार और दस्तावेज़ से सत्यापित हैं।',
-                checks: ['आधार सत्यापन', 'रेटिंग और समीक्षा'],
-              },
-              {
-                icon: Zap,
-                bgColor: 'bg-yellow-50',
-                iconColor: 'text-yellow-600',
-                borderColor: 'border-yellow-100',
-                hi: 'तुरंत आवेदन',
-                en: 'Instant Apply',
-                descHi: 'एक टैप में आवेदन करें। रिज़्यूमे की ज़रूरत नहीं। फ़ोटो से ऑटो-फ़िल।',
-                checks: ['बिना रिज़्यूमे के', 'रियल-टाइम ट्रैकिंग'],
-              },
-              {
-                icon: Briefcase,
-                bgColor: 'bg-purple-50',
-                iconColor: 'text-purple-600',
-                borderColor: 'border-purple-100',
-                hi: 'स्मार्ट मिलान',
-                en: 'Smart Matching',
-                descHi: 'आपके कौशल और अनुभव के अनुसार सही नौकरी मिलेगी।',
-                checks: ['कौशल मिलान', 'वेतन फ़िल्टर'],
-              },
-              {
-                icon: Clock,
-                bgColor: 'bg-orange-50',
-                iconColor: 'text-orange-600',
-                borderColor: 'border-orange-100',
-                hi: 'तुरंत जवाब',
-                en: 'Quick Response',
-                descHi: 'नियोक्ता 24 घंटे में जवाब देते हैं। इंतज़ार नहीं करना पड़ेगा।',
-                checks: ['स्टेटस अपडेट', 'सूचना अलर्ट'],
-              },
-              {
-                icon: Star,
-                bgColor: 'bg-pink-50',
-                iconColor: 'text-pink-600',
-                borderColor: 'border-pink-100',
-                hi: 'बिल्कुल मुफ़्त',
-                en: 'Completely Free',
-                descHi: 'कामगारों के लिए सब कुछ मुफ़्त। कोई छिपा शुल्क नहीं।',
-                checks: ['मुफ़्त आवेदन', 'मुफ़्त प्रोफाइल'],
-              },
-            ].map((feature, i) => (
-              <ScrollReveal key={i} delay={i * 100}>
-                <div className={`rounded-2xl p-5 sm:p-7 border ${feature.borderColor} ${feature.bgColor} hover:shadow-md transition-shadow h-full`}>
-                  <div className={`w-14 h-14 sm:w-16 sm:h-16 ${feature.bgColor} ${feature.iconColor} rounded-xl flex items-center justify-center mb-4 border ${feature.borderColor}`}>
-                    <feature.icon className="w-7 h-7 sm:w-8 sm:h-8" />
-                  </div>
-                  <h3 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-1">{feature.hi}</h3>
-                  <p className="text-lg sm:text-xl font-medium text-blue-600 mb-3">{feature.en}</p>
-                  <p className="text-lg sm:text-xl text-gray-700 leading-relaxed mb-4">{feature.descHi}</p>
-
-                  <div className="space-y-2">
-                    {feature.checks.map((check, j) => (
-                      <div key={j} className="flex items-center gap-2">
-                        <Check className="w-5 h-5 sm:w-6 sm:h-6 text-green-500 flex-shrink-0" />
-                        <span className="text-base sm:text-lg text-gray-700 font-medium">{check}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </ScrollReveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ═══════════════════ JOB CATEGORIES ═══════════════════ */}
-      <section id="job-types" className="py-16 sm:py-24 px-4 sm:px-6 bg-gray-50">
-        <div className="max-w-5xl mx-auto">
-          <ScrollReveal>
-            <div className="text-center mb-10 sm:mb-14">
-              <h2 className="text-4xl sm:text-5xl md:text-6xl font-bold text-gray-900 mb-3">
-                ये नौकरियां उपलब्ध हैं
-              </h2>
-              <p className="text-xl sm:text-2xl text-gray-500">
-                Available Job Categories
-              </p>
-            </div>
-          </ScrollReveal>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 sm:gap-5">
-            {[
-              { hi: 'डिलीवरी', en: 'Delivery', Icon: Bike },
-              { hi: 'ड्राइवर', en: 'Driver', Icon: Car },
-              { hi: 'मैकेनिक', en: 'Mechanic', Icon: Wrench },
-              { hi: 'हेल्पर', en: 'Helper', Icon: HandHelping },
-              { hi: 'सुरक्षा गार्ड', en: 'Security', Icon: ShieldCheck },
-              { hi: 'रसोइया', en: 'Cook', Icon: ChefHat },
-              { hi: 'इलेक्ट्रीशियन', en: 'Electrician', Icon: Zap },
-              { hi: 'प्लंबर', en: 'Plumber', Icon: ShowerHead },
-              { hi: 'सेल्स', en: 'Sales', Icon: Store },
-              { hi: 'सफाई कर्मी', en: 'Cleaner', Icon: SprayCan },
-              { hi: 'दर्जी', en: 'Tailor', Icon: Scissors },
-              { hi: 'पेंटर', en: 'Painter', Icon: PaintRoller },
-            ].map((cat, i) => (
-              <ScrollReveal key={i} delay={i * 50}>
-                <button
-                  type="button"
-                  onClick={() => navigate('/auth/phone')}
-                  className="w-full bg-white rounded-xl p-5 sm:p-6 text-center border border-gray-100 hover:border-blue-300 hover:shadow-lg transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                >
-                  <span className="mx-auto mb-3 flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-                    <cat.Icon className="h-7 w-7 sm:h-8 sm:w-8" strokeWidth={1.75} aria-hidden="true" />
+        <div className="border-y border-gray-200 bg-white py-8">
+          <ul className="mx-auto grid max-w-6xl gap-6 px-4 sm:px-6 md:grid-cols-3">
+            {s.trust.map((item, i) => {
+              const Icon = TRUST_ICONS[i];
+              return (
+                <li key={item.title} className="flex gap-4">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-green-50 text-green-700">
+                    <Icon className="h-6 w-6" aria-hidden="true" />
                   </span>
-                  <span className="block text-xl sm:text-2xl font-bold text-gray-900">{cat.hi}</span>
-                  <span className="block text-base sm:text-lg text-gray-500">{cat.en}</span>
-                </button>
-              </ScrollReveal>
-            ))}
-          </div>
+                  <span className="min-w-0">
+                    <span className="block text-lg font-semibold text-gray-900">{item.title}</span>
+                    <span className="block text-base text-gray-600">{item.text}</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
         </div>
-      </section>
 
-      {/* ═══════════════════ FOR EMPLOYERS ═══════════════════ */}
-      <section className="py-16 sm:py-24 px-4 sm:px-6 bg-white">
-        <div className="max-w-5xl mx-auto">
-          <div className="bg-blue-600 rounded-3xl p-6 sm:p-10 md:p-16 text-white">
-            <ScrollReveal>
-              <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold mb-4 text-center">
-                नियोक्ताओं के लिए
-              </h2>
-              <p className="text-xl sm:text-2xl md:text-3xl font-medium text-blue-100 mb-4 text-center">
-                For Employers — Find Workers Fast
-              </p>
-              <p className="text-lg sm:text-xl text-blue-200 max-w-2xl mx-auto mb-10 text-center leading-relaxed">
-                अपने बिजनेस के लिए सही कामगार ढूंढें। जॉब पोस्ट करें, आवेदन देखें, सीधा संपर्क करें।
-              </p>
-            </ScrollReveal>
-
-            <ScrollReveal delay={200}>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 mb-10">
-                {[
-                  { hi: 'मुफ़्त', en: 'Free to Post', descHi: 'जॉब पोस्ट करना बिल्कुल मुफ़्त' },
-                  { hi: '24 घंटे', en: '24h Response', descHi: 'तुरंत आवेदन मिलेंगे' },
-                  { hi: 'सत्यापित', en: 'Verified Workers', descHi: 'आधार से सत्यापित कामगार' },
-                ].map((item, i) => (
-                  <div key={i} className="bg-white/15 rounded-xl p-5 sm:p-6 text-center">
-                    <div className="text-3xl sm:text-4xl font-bold">{item.hi}</div>
-                    <div className="text-lg sm:text-xl font-medium text-blue-100 mt-1">{item.en}</div>
-                    <div className="text-base sm:text-lg text-blue-200 mt-2">{item.descHi}</div>
-                  </div>
-                ))}
-              </div>
-            </ScrollReveal>
-
-            <ScrollReveal delay={400}>
-              <div className="text-center">
-                <button
-                  onClick={() => navigate('/auth/phone')}
-                  className="inline-flex items-center gap-3 bg-white text-blue-600 font-bold px-10 sm:px-12 py-4 sm:py-5 rounded-xl text-xl sm:text-2xl hover:bg-blue-50 transition-colors min-h-[64px]"
-                >
-                  अभी शुरू करें
-                  <ArrowRight className="w-6 h-6 sm:w-7 sm:h-7" />
-                </button>
-              </div>
-            </ScrollReveal>
+        <section aria-labelledby="kinds-title" className="py-14 sm:py-20">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <SectionTitle id="kinds-title" title={s.categories.title} subtitle={s.categories.subtitle} />
+            <ul className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+              {KINDS.map((kind) => {
+                const Icon = KIND_ICONS[kind];
+                return (
+                  <li key={kind}>
+                    <Link
+                      to={listingPath(lang, { kind })}
+                      className="flex h-full flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-4 no-underline transition-shadow hover:border-primary-300 hover:shadow-md sm:flex-row sm:items-center"
+                    >
+                      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
+                        <Icon className="h-6 w-6" aria-hidden="true" />
+                      </span>
+                      <span className="min-w-0 text-base font-semibold text-gray-900">{kindJobs(s, lang, kind)}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* ═══════════════════ EMPLOYER LOGOS ═══════════════════ */}
-      <WorkTypesStrip />
-
-      {/* ═══════════════════ TESTIMONIALS ═══════════════════ */}
-      <TestimonialsSection />
-
-      {/* ═══════════════════ FAQ ═══════════════════ */}
-      <FAQSection />
-
-      {/* ═══════════════════ FINAL CTA ═══════════════════ */}
-      <section className="py-16 sm:py-24 px-4 sm:px-6 bg-gray-50">
-        <div className="max-w-3xl mx-auto text-center">
-          <ScrollReveal>
-            <h2 className="text-4xl sm:text-5xl md:text-6xl font-bold text-gray-900 mb-4">
-              आज ही शुरू करें
-            </h2>
-            <p className="text-xl sm:text-2xl text-gray-500 mb-4">
-              Start Today — It's Free
-            </p>
-            <p className="text-lg sm:text-xl text-gray-600 mb-10 max-w-xl mx-auto leading-relaxed">
-              हज़ारों कामगार और नियोक्ता पहले से LocalJobs पर हैं। अपने फ़ोन नंबर से 1 मिनट में साइन अप करें।
-            </p>
-          </ScrollReveal>
-
-          <ScrollReveal delay={200}>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <button
-                onClick={() => navigate('/auth/phone')}
-                className="inline-flex items-center justify-center gap-3 bg-blue-600 text-white font-bold px-10 py-5 rounded-xl text-xl sm:text-2xl hover:bg-blue-700 transition-colors min-h-[64px]"
-              >
-                नौकरी खोजें
-                <ArrowRight className="w-6 h-6" />
-              </button>
-              <button
-                onClick={() => navigate('/auth/phone')}
-                className="inline-flex items-center justify-center gap-3 bg-white text-gray-900 font-bold px-10 py-5 rounded-xl text-xl sm:text-2xl border-2 border-gray-200 hover:border-blue-400 transition-colors min-h-[64px]"
-              >
-                वर्कर ढूंढें
-              </button>
+        <section aria-labelledby="cities-title" className="bg-gray-50 py-14 sm:py-20">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <SectionTitle id="cities-title" title={s.cities.title} subtitle={s.cities.subtitle} />
+            <ul className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+              {FEATURED_CITIES.map((place) => (
+                <li key={place.slug}>
+                  <Link
+                    to={listingPath(lang, { city: place.slug })}
+                    className="group block h-full overflow-hidden rounded-2xl border border-gray-200 bg-white no-underline transition-shadow hover:shadow-lg"
+                  >
+                    <span className="block aspect-[4/3] overflow-hidden bg-gray-100">
+                      <CityArt
+                        city={place.slug}
+                        decorative
+                        sizes="(min-width: 1152px) 270px, (min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
+                        className="transition-transform duration-500 group-hover:scale-105"
+                      />
+                    </span>
+                    <span className="flex items-center justify-between gap-2 px-3 py-3 sm:px-4">
+                      <span className="min-w-0">
+                        <span className="block truncate text-lg font-semibold text-gray-900">{place[lang]}</span>
+                        <span className="block text-base text-gray-600">{fill(s.cities.cityJobs, { city: place[lang] })}</span>
+                      </span>
+                      <ArrowRight className="h-5 w-5 shrink-0 text-primary-600" aria-hidden="true" />
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-8 text-center">
+              <ButtonLink to="/jobs" variant="outline" size="lg">
+                {s.cities.allCities}
+              </ButtonLink>
             </div>
-          </ScrollReveal>
-        </div>
-      </section>
+          </div>
+        </section>
 
-      {/* ═══════════════════ FOOTER ═══════════════════ */}
+        <section aria-labelledby="how-title" className="py-14 sm:py-20">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <SectionTitle id="how-title" title={s.how.title} />
+            <div className="mt-8 grid gap-6 lg:grid-cols-2">
+              <Steps title={s.how.seekers} steps={s.how.seekerSteps}>
+                <ButtonLink to="/jobs" size="lg" fullWidth>{s.cta.findJobs}</ButtonLink>
+              </Steps>
+              <Steps title={s.how.employers} steps={s.how.employerSteps}>
+                <ButtonLink to={POST_JOB} variant="secondary" size="lg" fullWidth>{s.employers.post}</ButtonLink>
+              </Steps>
+            </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="why-title" className="bg-gray-50 py-14 sm:py-20">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <SectionTitle id="why-title" title={s.why.title} />
+            <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {s.why.items.map((item, i) => {
+                const Icon = WHY_ICONS[i];
+                return (
+                  <li key={item.title} className="rounded-2xl border border-gray-200 bg-white p-6">
+                    <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
+                      <Icon className="h-6 w-6" aria-hidden="true" />
+                    </span>
+                    <h3 className="mt-4 text-lg font-semibold text-gray-900">{item.title}</h3>
+                    <p className="mt-1 text-base text-gray-600">{item.text}</p>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </section>
+
+        <section aria-labelledby="employers-title" className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
+          <div className="rounded-3xl bg-primary-700 px-6 py-10 text-white sm:px-10 sm:py-14 lg:flex lg:items-center lg:justify-between lg:gap-12">
+            <div className="max-w-2xl">
+              <h2 id="employers-title" className="text-3xl font-semibold tracking-tight sm:text-4xl">{s.employers.title}</h2>
+              <p className="mt-3 text-lg text-primary-100">{s.employers.text}</p>
+              <ul className="mt-6 space-y-3">
+                {s.employers.points.map((point) => (
+                  <li key={point} className="flex items-start gap-3 text-lg font-semibold">
+                    <Check className="mt-1 h-5 w-5 shrink-0 text-green-300" aria-hidden="true" />
+                    {point}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row lg:mt-0 lg:flex-col">
+              <Link to={POST_JOB} className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-xl bg-white px-8 text-lg font-semibold text-primary-700 no-underline hover:bg-primary-50">
+                {s.employers.post}
+                <ArrowRight className="h-5 w-5" aria-hidden="true" />
+              </Link>
+              <Link to="/pricing" className="inline-flex min-h-[56px] items-center justify-center rounded-xl border-2 border-white/60 px-8 text-lg font-semibold text-white no-underline hover:bg-white/10">
+                {s.employers.pricing}
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="safety-title" className="mx-auto max-w-6xl px-4 pb-14 sm:px-6 sm:pb-20">
+          <div className="rounded-3xl border border-amber-200 bg-amber-50 px-6 py-8 sm:px-10 sm:py-10">
+            <h2 id="safety-title" className="flex items-center gap-3 text-2xl font-semibold text-gray-900 sm:text-3xl">
+              <ShieldAlert className="h-8 w-8 shrink-0 text-amber-700" aria-hidden="true" />
+              {s.safety.title}
+            </h2>
+            <ul className="mt-6 grid gap-4 md:grid-cols-2">
+              {s.safety.tips.map((tip) => (
+                <li key={tip} className="flex items-start gap-3 text-base text-gray-800 sm:text-lg">
+                  <Check className="mt-1 h-5 w-5 shrink-0 text-amber-700" aria-hidden="true" />
+                  {tip}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <TestimonialsSection title={s.testimonials.title} lang={lang} />
+
+        <FAQSection title={s.faq.title} items={s.faq.items} />
+
+        <section aria-labelledby="cta-title" className="bg-primary-50 px-4 py-14 text-center sm:px-6 sm:py-20">
+          <div className="mx-auto max-w-2xl">
+            <h2 id="cta-title" className="text-3xl font-semibold tracking-tight text-gray-900 sm:text-4xl">{s.cta.title}</h2>
+            <p className="mt-3 text-lg text-gray-700">{s.cta.text}</p>
+            <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+              <ButtonLink to="/jobs" size="lg">{s.cta.findJobs}</ButtonLink>
+              <ButtonLink to={POST_JOB} variant="secondary" size="lg">{s.cta.postJob}</ButtonLink>
+            </div>
+          </div>
+        </section>
+      </main>
       <SEOFooter />
     </div>
   );

@@ -121,7 +121,7 @@ export const SEO_PRESETS = {
       : `Jobs in ${city} | LocalJobs`,
     description: lang === 'hi'
       ? `${city} में डिलीवरी, ड्राइवर, हेल्पर और अन्य स्थानीय नौकरियां खोजें.`
-      : `Find local jobs in ${city}. Delivery, driver, helper, mechanic and more. Direct employer contact available.`,
+      : `Find local jobs in ${city}. Delivery, driver, helper, mechanic and more. Employers call you directly.`,
     keywords: [
       `jobs in ${city}`,
       `${city} jobs`,
@@ -139,7 +139,7 @@ export const SEO_PRESETS = {
       : `${jobTitle} in ${location} | LocalJobs`,
     description: lang === 'hi'
       ? `${location} में ${jobTitle} की नौकरी उपलब्ध है. अभी आवेदन करें.`
-      : `${jobTitle} position available in ${location}. Apply now. Direct employer contact.`,
+      : `${jobTitle} position available in ${location}. Apply now; employers call you directly.`,
     keywords: [
       jobTitle,
       `${jobTitle} ${location}`,

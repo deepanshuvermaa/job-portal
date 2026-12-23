@@ -11,10 +11,12 @@ import {
 const emptyWorker: WorkerCompletionInput = {
   full_name: null, city: null, locality: null, photo_url: null, skills: null, experience_band: null,
   experience_years: 0, minimum_salary: null, joining_days: null, shift: null, languages: null, voice_intro_url: null,
+  aadhaar_front_url: null, verification_status: 'pending',
 };
 const fullWorker: WorkerCompletionInput = {
   full_name: 'Asha', city: 'Pune', locality: 'Kothrud', photo_url: 'https://x/p.png', skills: ['cook'], experience_band: '1_3',
   experience_years: 1, minimum_salary: 12000, joining_days: '7', shift: 'day', languages: ['hi'], voice_intro_url: 'https://x/v.webm',
+  aadhaar_front_url: 'cld:workers/w1/aadhaar_front-1', verification_status: 'pending',
 };
 
 const emptyEmployer: EmployerCompletionInput = {
@@ -48,7 +50,7 @@ describe('workerCompletion', () => {
   });
 
   it('subtracts the weight of each missing field', () => {
-    expect(workerCompletion({ ...fullWorker, photo_url: null, voice_intro_url: null })).toEqual({ percent: 75, missing: ['photo', 'voice_intro'] });
+    expect(workerCompletion({ ...fullWorker, photo_url: null, voice_intro_url: null })).toEqual({ percent: 85, missing: ['photo', 'voice_intro'] });
   });
 
   it('treats blank text and empty lists as missing', () => {
@@ -63,6 +65,12 @@ describe('workerCompletion', () => {
 
   it('does not count a zero minimum pay', () => {
     expect(workerCompletion({ ...fullWorker, minimum_salary: 0 }).missing).toEqual(['minimum_salary']);
+  });
+
+  it('counts an approved worker as having sent the ID, even with no Aadhaar photo on file', () => {
+    expect(workerCompletion({ ...fullWorker, aadhaar_front_url: null }).missing).toEqual(['id_document']);
+    expect(workerCompletion({ ...fullWorker, aadhaar_front_url: null, verification_status: 'approved' }).missing).toEqual([]);
+    expect(workerCompletion({ ...fullWorker, aadhaar_front_url: null, verification_status: 'rejected' }).missing).toEqual(['id_document']);
   });
 });
 

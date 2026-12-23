@@ -5,7 +5,9 @@ const SHOTS = 'test-results/screenshots/w2-a';
 
 const WORKER = { id: 'w-1', phone: '9999900001', role: 'worker', name: 'Asha', verificationStatus: 'approved', createdAt: '', updatedAt: '' };
 
-const ago = (hours: number) => new Date(Date.now() - hours * 3600 * 1000).toISOString();
+/** Noon in India: the browser clock is pinned here, so "today" and "yesterday" hold at any hour the suite runs. */
+const NOW = Date.parse('2026-12-01T12:00:00+05:30');
+const ago = (hours: number) => new Date(NOW - hours * 3600 * 1000).toISOString();
 
 const COPY = {
   en: {
@@ -86,6 +88,7 @@ for (const lang of ['hi', 'en'] as const) {
         },
         '/api/workers/applications': [],
       });
+      await page.clock.setFixedTime(NOW);
       await page.goto('./notifications');
 
       const copy = COPY[lang];

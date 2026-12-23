@@ -7,6 +7,7 @@
  *   the shell, so a chunk from an older deploy fails cleanly and the app reloads onto the new build;
  * - every other file (index.html, sw.js, the manifest, icons) and every deep link revalidate: no-cache;
  * - GET/HEAD on any other non-API path gets index.html (the app renders its own 404);
+ * - ahead of the files, `pages` answers the paths the server renders itself (robots.txt, sitemaps, SEO pages);
  * - /api/*, /health and /ready are never touched here, so an unknown /api path stays a JSON 404.
  * Range requests (bgvideo.mp4) come from express.static; compression is the app's.
  * Mounted before every rate limiter: loading the site never spends a visitor's API allowance.
@@ -74,9 +75,14 @@ export interface SiteOptions {
   production?: boolean;
   /** FIREBASE_AUTH_EMULATOR_HOST: allowed in the CSP outside production only. */
   authEmulatorHost?: string;
+  /**
+   * Pages filled in on the server (modules/seo). Given the shell's text, read once at mount; it answers GET/HEAD on its
+   * own paths and passes every other request on, so those keep today's behaviour.
+   */
+  pages?: (shell: string) => RequestHandler;
 }
 
-export function mountSite(app: Express, { dir, siteHost, production = true, authEmulatorHost }: SiteOptions): void {
+export function mountSite(app: Express, { dir, siteHost, production = true, authEmulatorHost, pages }: SiteOptions): void {
   // The canonical host: one address for cookies, storage, the service worker's scope and search ranking.
   if (siteHost) {
     const www = `www.${siteHost}`;
@@ -103,6 +109,10 @@ export function mountSite(app: Express, { dir, siteHost, production = true, auth
   const revalidate = (res: express.Response) => res.setHeader('Cache-Control', 'no-cache');
 
   app.use(headers);
+  if (pages) {
+    const render = pages(fs.readFileSync(shell, 'utf8'));
+    app.use((req, res, next) => (isRead(req) && !isApiPath(req.path) ? render(req, res, next) : next()));
+  }
   app.use(
     '/assets',
     express.static(path.join(root, 'assets'), { index: false, redirect: false, immutable: true, maxAge: '365d' }),

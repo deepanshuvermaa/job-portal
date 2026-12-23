@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import toast from 'react-hot-toast';
-import { Ban, RefreshCw, RotateCcw, ShieldOff, ShieldCheck, Trash2, UserCheck } from 'lucide-react';
+import { Ban, KeyRound, LogOut, RefreshCw, RotateCcw, ShieldOff, ShieldCheck, Trash2, UserCheck } from 'lucide-react';
 import { Button, Card, StatusBadge, useConfirm } from '../../../shared/ui';
 import { useI18n } from '../../../shared/lib/i18n';
 import { formatDate } from '../../../shared/lib/format';
@@ -11,6 +11,7 @@ import { useAdminActions } from '../useAdminActions';
 import { nameOf, type User360 } from '../insight.api';
 import { BanUserDialog } from './BanUserDialog';
 import { ReasonDialog } from './ReasonDialog';
+import { TemporaryPasswordDialog } from './TemporaryPasswordDialog';
 
 export const Fact: React.FC<{ label: string; value: React.ReactNode }> = ({ label, value }) => (
   <div>
@@ -27,7 +28,8 @@ export const AccountCard: React.FC<{ data: User360; onDelete: () => void }> = ({
   const people = usePeopleActions();
   const canBan = useCan('users.ban');
   const canDelete = useCan('users.delete');
-  const [dialog, setDialog] = useState<'ban' | 'suspend' | null>(null);
+  const canSetPassword = useCan('users.credentials');
+  const [dialog, setDialog] = useState<'ban' | 'suspend' | 'password' | null>(null);
   const { account, profile } = data;
   const suspended = Boolean(profile?.posting_suspended_at);
   const state = account.sign_in.state;
@@ -45,6 +47,10 @@ export const AccountCard: React.FC<{ data: User360; onDelete: () => void }> = ({
     if (ok) people.restorePosting.mutate({ userId: account.id }, done);
   };
   const suspend = (why: Reason) => people.suspendPosting.mutate({ userId: account.id, ...why }, done);
+  const signOutEverywhere = async () => {
+    const ok = await confirmAction({ title: t('adminPeople.signOutTitle'), message: t('adminPeople.signOutBody'), confirmLabel: t('adminPeople.signOut') });
+    if (ok) people.signOutEverywhere.mutate({ userId: account.id }, done);
+  };
 
   return (
     <Card>
@@ -89,6 +95,12 @@ export const AccountCard: React.FC<{ data: User360; onDelete: () => void }> = ({
               {t(suspended ? 'adminPeople.liftPause' : 'adminPeople.pause')}
             </Button>
           )}
+          {canSetPassword && state === 'active' && (
+            <Button variant="outline" onClick={() => setDialog('password')} icon={<KeyRound className="h-4 w-4" aria-hidden="true" />}>{t('adminPeople.passwordTitle')}</Button>
+          )}
+          {canBan && state === 'active' && (
+            <Button variant="outline" onClick={signOutEverywhere} loading={people.signOutEverywhere.isPending} icon={<LogOut className="h-4 w-4" aria-hidden="true" />}>{t('adminPeople.signOut')}</Button>
+          )}
           {canDelete && state === 'grace' && <Button variant="outline" onClick={restore} loading={people.restore.isPending} icon={<RotateCcw className="h-4 w-4" aria-hidden="true" />}>{t('adminPeople.restore')}</Button>}
           {canDelete && state !== 'removed_by_admin' && <Button variant="danger" onClick={onDelete} icon={<Trash2 className="h-4 w-4" aria-hidden="true" />}>{t('adminUser.delete')}</Button>}
         </div>
@@ -100,6 +112,7 @@ export const AccountCard: React.FC<{ data: User360; onDelete: () => void }> = ({
         onClose={() => setDialog(null)}
         onConfirm={(reason) => actions.setBanned(account.id, true, reason, () => setDialog(null))}
       />
+      {dialog === 'password' && <TemporaryPasswordDialog userId={account.id} phone={account.phone} onClose={() => setDialog(null)} />}
       {dialog === 'suspend' && (
         <ReasonDialog
           title={t('adminPeople.pauseTitle')}

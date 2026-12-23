@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useI18n } from '../lib/i18n';
+import { useDocumentTitle } from '../lib/useDocumentTitle';
 import { useSafeBack } from '../lib/useSafeBack';
 
 export interface PageHeaderProps {
@@ -15,6 +16,7 @@ export interface PageHeaderProps {
 export const PageHeader: React.FC<PageHeaderProps> = ({ title, subtitle, backTo, showBack = true, actions }) => {
   const { t } = useI18n();
   const goBack = useSafeBack(backTo);
+  useDocumentTitle(title);
 
   return (
     <header className="bg-white border-b border-gray-200">

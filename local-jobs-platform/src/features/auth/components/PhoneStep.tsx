@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Lock, MessageSquareText, Search, Users } from 'lucide-react';
+import { KeyRound, Lock, MessageSquareText, Search, Users } from 'lucide-react';
 import { Button, Chip } from '../../../shared/ui';
 import type { OtpFlow } from '../hooks/useOtpFlow';
 import { useKeyboardInset } from '../hooks/useKeyboardInset';
@@ -9,7 +9,7 @@ import type { Intent } from '../redirect';
 import { fillTemplate, useAuthStrings } from '../strings';
 import { StickyActions } from './AuthLayout';
 import { PhoneField } from './PhoneField';
-import { AuthAlert } from './ui';
+import { AuthAlert, TEXT_ACTION_CLASS } from './ui';
 
 interface PhoneStepProps {
   flow: OtpFlow;
@@ -23,6 +23,8 @@ interface PhoneStepProps {
   consent?: { whatsappOptIn: boolean; onWhatsappChange: (checked: boolean) => void };
   /** First interaction with the form; used to start downloading the Firebase SDK. */
   onEngage?: () => void;
+  /** Switches to signing in with a password; omit to hide the link (admin accounts use an OTP only). */
+  onUsePassword?: () => void;
 }
 
 const INTENTS: { value: Intent; icon: React.ReactNode }[] = [
@@ -33,7 +35,7 @@ const INTENTS: { value: Intent; icon: React.ReactNode }[] = [
 const linkClass = 'font-medium text-primary-700 underline underline-offset-2';
 const PHONE_ID = 'auth-phone';
 
-export const PhoneStep: React.FC<PhoneStepProps> = ({ flow, title, subtitle, notice, intent, consent, onEngage }) => {
+export const PhoneStep: React.FC<PhoneStepProps> = ({ flow, title, subtitle, notice, intent, consent, onEngage, onUsePassword }) => {
   const { s } = useAuthStrings();
   const [touched, setTouched] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -111,6 +113,12 @@ export const PhoneStep: React.FC<PhoneStepProps> = ({ flow, title, subtitle, not
           autoFocus={flow.visitedOtp}
         />
         {flow.showTrouble && <p className="mt-2 text-base text-gray-600">{s.trouble}</p>}
+        {onUsePassword && (
+          <Button type="button" variant="ghost" onClick={onUsePassword} className={`-ml-2 mt-1 ${TEXT_ACTION_CLASS}`}>
+            <KeyRound className="h-5 w-5" aria-hidden="true" />
+            {s.usePassword}
+          </Button>
+        )}
       </div>
 
       {consent && (

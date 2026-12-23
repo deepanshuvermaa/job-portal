@@ -68,6 +68,17 @@ describe('worker documents (§3.2 #12)', () => {
     expect((await upload('verification_status')).status).toBe(400);
     expect((await upload('photo', Buffer.from('hello'), 'notes.txt')).status).toBe(400);
   });
+
+  it('takes a PDF only for the CV, never for the photo or the Aadhaar card', async () => {
+    const pdf = Buffer.from('%PDF-1.7\n%');
+    const before = await profileOf(IDS.W1);
+    for (const type of ['photo', 'aadhaar_front', 'aadhaar_back']) {
+      const res = await upload(type, pdf, 'card.pdf');
+      expect([res.status, res.body.error], type).toEqual([400, 'Please upload a photo (JPG or PNG), not a PDF']);
+    }
+    expect(await profileOf(IDS.W1)).toMatchObject({ photo_url: before.photo_url, aadhaar_front_url: before.aadhaar_front_url, aadhaar_back_url: before.aadhaar_back_url });
+    expect((await upload('resume', pdf, 'cv.pdf')).status).toBe(200);
+  });
 });
 
 describe('GET /api/employers/workers/browse (§3.2 #10, #20)', () => {

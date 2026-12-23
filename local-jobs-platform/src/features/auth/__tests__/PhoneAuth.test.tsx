@@ -22,6 +22,8 @@ vi.mock('../../../services/firebase-auth', () => ({
 vi.mock('../api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../api')>()),
   verifyFirebaseLogin: vi.fn(),
+  passwordLogin: vi.fn(),
+  chooseOwnPassword: vi.fn(),
   useOpenJobsCount: () => ({ data: null }),
 }));
 
@@ -412,5 +414,59 @@ describe('new user', () => {
     renderPhone();
     await user.type(await reachOtpStep(user), '123456');
     await waitFor(() => expect(location()).toBe('/auth/role-select'));
+  });
+});
+
+describe('password sign-in', () => {
+  const passwordLogin = vi.mocked(api.passwordLogin);
+  const chooseOwnPassword = vi.mocked(api.chooseOwnPassword);
+  const tokens = { accessToken: 'access-1', refreshToken: 'refresh-1' };
+
+  async function signInWithPassword(user: ReturnType<typeof userEvent.setup>, password: string) {
+    await user.click(screen.getByRole('button', { name: 'Sign in with a password instead' }));
+    await user.type(phoneInput(), '9876543210');
+    await user.type(screen.getByLabelText('Password'), password);
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+  }
+
+  it('signs in with the number and password and goes where the person was heading; a wrong one gets one plain message', async () => {
+    const user = userEvent.setup();
+    passwordLogin.mockRejectedValueOnce(backendError(401, 'WRONG_PASSWORD'));
+    renderPhone('/auth/phone?next=%2Fworker%2Fjobs%2Fj1');
+    await signInWithPassword(user, 'not-it');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Wrong mobile number or password');
+    expect(useAuthStore.getState().isAuthenticated).toBe(false);
+
+    passwordLogin.mockResolvedValueOnce({ user: makeUser('worker'), tokens, mustChangePassword: false });
+    await user.clear(screen.getByLabelText('Password'));
+    await user.type(screen.getByLabelText('Password'), 'chai-stall-42');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    await waitFor(() => expect(location()).toBe('/worker/jobs/j1'));
+    expect(passwordLogin).toHaveBeenLastCalledWith('9876543210', 'chai-stall-42');
+    expect(useAuthStore.getState().token).toBe('access-1');
+  });
+
+  it('makes someone given a password by our team choose their own before the session starts', async () => {
+    const user = userEvent.setup();
+    passwordLogin.mockResolvedValueOnce({ user: makeUser('employer'), tokens, mustChangePassword: true });
+    chooseOwnPassword.mockResolvedValueOnce({ accessToken: 'access-2', refreshToken: 'refresh-2' });
+    renderPhone();
+    await signInWithPassword(user, 'chai-stall-42');
+    expect(await screen.findByRole('heading', { name: 'Choose your own password' })).toBeInTheDocument();
+    expect(useAuthStore.getState().isAuthenticated).toBe(false);
+
+    const fresh = screen.getByLabelText('New password');
+    await user.type(fresh, 'chai-stall-42{Enter}');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Choose a different password from the one our team gave you');
+    await user.clear(fresh);
+    await user.type(fresh, 'pw9876543210{Enter}');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Do not use your mobile number in your password');
+    expect(chooseOwnPassword).not.toHaveBeenCalled();
+
+    await user.clear(fresh);
+    await user.type(fresh, 'my-own-secret{Enter}');
+    await waitFor(() => expect(useAuthStore.getState().token).toBe('access-2'));
+    expect(chooseOwnPassword).toHaveBeenCalledWith('access-1', 'chai-stall-42', 'my-own-secret');
+    await waitFor(() => expect(location()).toBe('/employer/dashboard'));
   });
 });

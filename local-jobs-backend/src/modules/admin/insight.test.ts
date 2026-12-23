@@ -20,6 +20,14 @@ describe('user search (A-15)', () => {
     expect((await as('admin').get('/api/admin/users?q=')).status).toBe(200);
   });
 
+  it('lists only workers, employers or admins when asked, with or without a search', async () => {
+    const roles = async (query: string) => ((await as('admin').get(`/api/admin/users?${query}`)).body.data as { role: string }[]).map(u => u.role);
+    expect(new Set(await roles('role=employer'))).toEqual(new Set(['employer']));
+    expect(new Set(await roles('role=worker'))).toEqual(new Set(['worker']));
+    expect(await search('900', '&role=admin')).toEqual([IDS.A1]);
+    expect((await as('admin').get('/api/admin/users?role=owner')).status).toBe(400);
+  });
+
   it('takes % _ and \\ literally instead of as wildcards', async () => {
     expect(await search('%%')).toEqual([]);
     expect(await search('__')).toEqual([]);

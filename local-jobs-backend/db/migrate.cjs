@@ -41,11 +41,12 @@ function main() {
     return 2;
   }
   const root = path.resolve(__dirname, '..');
-  const dbmate = path.join(root, 'node_modules', '.bin', process.platform === 'win32' ? 'dbmate.cmd' : 'dbmate');
+  // dbmate's own CLI script run with this Node, not the .bin shim: Node refuses to spawn a Windows .cmd without a shell.
+  const dbmate = path.join(root, 'node_modules', 'dbmate', 'dist', 'cli.js');
   const args = ['--env', 'DBMATE_TARGET_URL', '--migrations-dir', path.join(root, 'db', 'migrations'), '--no-dump-schema'];
   const command = process.argv.slice(2);
   // Passed through the environment, not argv, so the owner URL never shows up in a process list.
-  const run = spawnSync(dbmate, [...args, ...(command.length ? command : ['up'])], {
+  const run = spawnSync(process.execPath, [dbmate, ...args, ...(command.length ? command : ['up'])], {
     stdio: 'inherit',
     env: { ...process.env, DBMATE_TARGET_URL: target },
   });

@@ -57,6 +57,9 @@ const AdminAuditPage = page(() => import('./features/admin/pages/AdminAuditPage'
 const AdminBillingPage = page(() => import('./features/admin/pages/AdminBillingPage'), 'AdminBillingPage');
 const AdminReviewsPage = page(() => import('./features/admin/pages/AdminReviewsPage'), 'AdminReviewsPage');
 const AdminRoleGate = page(() => import('./features/admin/components/AdminRoleGate'), 'AdminRoleGate');
+const AdminPostJobPage = page(() => import('./features/admin/pages/AdminPostJobPage'), 'AdminPostJobPage');
+const AdminTeamPage = page(() => import('./features/admin/pages/AdminTeamPage'), 'AdminTeamPage');
+const PasswordPage = page(() => import('./features/account/pages/PasswordPage'), 'PasswordPage');
 const Notifications = page(() => import('./pages/Notifications'), 'Notifications');
 const NotificationSettings = page(() => import('./features/notifications/pages/NotificationSettings'), 'NotificationSettings');
 const PushPrompt = lazy(() => import('./features/notifications/components/PushPrompt'));
@@ -71,6 +74,7 @@ const PublicPricingPage = page(() => import('./features/payments/pages/PublicPri
 const AccountPage = page(() => import('./features/account/pages/AccountPage'), 'AccountPage');
 const PrivacyPage = page(() => import('./features/legal/pages/LegalPage'), 'PrivacyPage');
 const NotFound = page(() => import('./pages/NotFound'), 'NotFound');
+const SeoPageRoute = page(() => import('./features/seo/pages/SeoPageRoute'), 'SeoPageRoute');
 const EmployerApplicantsPage = page(() => import('./pages/EmployerApplicantsPage'), 'EmployerApplicantsPage');
 
 /** Old login entry points all lead to the one phone login, keeping ?next= and friends. */
@@ -170,6 +174,7 @@ const App: React.FC = () => {
               <Route path="/admin/dashboard" element={<AdminDashboard />} />
               <Route path="/admin/reports" element={<AdminReports />} />
               <Route path="/admin/jobs" element={<AdminAllJobs />} />
+              <Route path="/admin/jobs/new" element={<AdminPostJobPage />} />
               <Route path="/admin/jobs/:jobId" element={<AdminJob360Page />} />
               <Route path="/admin/queues" element={<AdminQueuesPage />} />
               <Route path="/admin/users" element={<AdminUsersPage />} />
@@ -177,11 +182,13 @@ const App: React.FC = () => {
               <Route path="/admin/reviews" element={<AdminReviewsPage />} />
               <Route path="/admin/audit" element={<AdminAuditPage />} />
               <Route path="/admin/billing" element={<AdminBillingPage />} />
+              <Route path="/admin/team" element={<AdminTeamPage />} />
             </Route>
           </Route>
 
           <Route element={<ProtectedRoute />}>
             <Route path="/account" element={<AccountPage />} />
+            <Route path="/account/password" element={<PasswordPage />} />
             <Route path="/notifications" element={<Notifications />} />
             <Route path="/notifications/settings" element={<NotificationSettings />} />
             <Route path="/reports" element={<MyReports />} />
@@ -189,6 +196,11 @@ const App: React.FC = () => {
             <Route path="/report/user/:userId" element={<ReportUser />} />
           </Route>
 
+          {/* Crawlable city, work and job pages (and their /hi versions); static routes above always win. */}
+          <Route path="/job/:slug" element={<SeoPageRoute />} />
+          <Route path="/hi/job/:slug" element={<SeoPageRoute />} />
+          <Route path="/hi/:slug" element={<SeoPageRoute />} />
+          <Route path="/:slug" element={<SeoPageRoute />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>

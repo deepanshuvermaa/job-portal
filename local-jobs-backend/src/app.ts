@@ -29,6 +29,7 @@ import { paymentRoutes, paymentWebhookRoutes } from './modules/payments/routes';
 import { publicRoutes } from './modules/public/routes';
 import { reportRoutes } from './modules/reports/routes';
 import { reviewRoutes } from './modules/reviews/routes';
+import { seoRoutes, seoSite } from './modules/seo/routes';
 import { subscriptionRoutes } from './modules/subscriptions/routes';
 import { templateRoutes } from './modules/templates/routes';
 import { unlockRoutes } from './modules/unlocks/routes';
@@ -54,6 +55,7 @@ const moduleRoutes = [
   documentRoutes,
   cityRoutes,
   publicRoutes,
+  seoRoutes,
   accountRoutes,
   verificationRoutes,
   adminRoutes,
@@ -78,6 +80,8 @@ export function createApp(): Express {
     siteHost: config.SITE_HOST,
     production: config.NODE_ENV === 'production',
     authEmulatorHost: config.FIREBASE_AUTH_EMULATOR_HOST,
+    // SEO pages and sitemaps query the database, so unlike the site's files they count against the per-IP limit.
+    pages: shell => seoSite(shell, limits.global),
   });
 
   // /health stays unlimited for the platform's probe; /ready runs a query, so it shares the per-IP bucket.

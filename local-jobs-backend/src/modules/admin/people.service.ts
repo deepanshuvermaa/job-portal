@@ -4,6 +4,9 @@
  * from, to) and queues the notice. A repeat of the current state changes nothing, writes no audit row and tells no one.
  */
 import { DELETION_GRACE_DAYS } from '../account/constants';
+import * as authRepo from '../auth/repository';
+import { assertUsablePassword, TEMPORARY_PASSWORD_DAYS } from '../auth/service';
+import { hashPassword } from '../../platform/auth/password';
 import * as accountRepo from '../account/repository';
 import { clearUserStatusCache } from '../../platform/auth/user-status';
 import { inTransaction } from '../../platform/db/db';
@@ -13,6 +16,7 @@ import * as repo from './people.repository';
 import { MEDIA_COLUMNS } from './people.repository';
 import type { MediaKind, NoteInput, OptionalReasonInput, ReasonInput, RevokeUnlockInput } from './people.schemas';
 import { audit, findAccount } from './repository';
+import type { TemporaryPasswordInput } from './schemas';
 import type { AdminContext } from './service';
 
 const DAY_MS = 86_400_000;
@@ -199,4 +203,33 @@ export async function addNote(ctx: AdminContext, userId: string, input: NoteInpu
     return saved;
   });
   return { message: 'Note saved', data: note };
+}
+
+/**
+ * Gives a worker or employer a temporary password, for example over a call when they cannot get an OTP. It ends
+ * their sessions; they must pick their own password at the next sign-in, and it stops working after a few days.
+ * The password is never written to the audit log.
+ */
+export async function setTemporaryPassword(ctx: AdminContext, userId: string, input: TemporaryPasswordInput) {
+  const account = await activeAccount(userId, ['worker', 'employer']);
+  assertUsablePassword(input.password, account.phone);
+  const hash = await hashPassword(input.password);
+  await inTransaction(async trx => {
+    await authRepo.savePassword(userId, { hash, temporary: true, setBy: ctx.adminId }, trx);
+    await authRepo.bumpTokenVersion(userId, trx);
+    await audit({ ...ctx, action: 'set_temporary_password', targetType: 'user', targetId: userId, details: { reason: input.reason ?? null } }, trx);
+  });
+  clearUserStatusCache(userId);
+  return { message: 'Temporary password set', expires_in_days: TEMPORARY_PASSWORD_DAYS };
+}
+
+/** Ends every session on every device at the next refresh, for a lost phone or a shared login. */
+export async function signOutEverywhere(ctx: AdminContext, userId: string, input: OptionalReasonInput) {
+  await activeAccount(userId, ['worker', 'employer']);
+  await inTransaction(async trx => {
+    await authRepo.bumpTokenVersion(userId, trx);
+    await audit({ ...ctx, action: 'sign_out_everywhere', targetType: 'user', targetId: userId, details: { reason: input.reason ?? null } }, trx);
+  });
+  clearUserStatusCache(userId);
+  return { message: 'Signed out on every device' };
 }

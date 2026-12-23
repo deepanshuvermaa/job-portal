@@ -17,6 +17,12 @@ export const verifyIdToken = vi.fn(async (token: string) => {
 /** Records the uids whose Auth user was deleted; tests make it throw to simulate a provider outage. */
 export const deleteFirebaseAuthUser = vi.fn(async (_uid: string) => undefined);
 
+/** No Firebase login exists for any number unless a test says so; a created one gets the uid `fb-<phone>`. */
+export const getFirebaseUserByPhone = vi.fn(async (_phone: string): Promise<{ uid: string }> => {
+  throw Object.assign(new Error('There is no user record corresponding to the provided identifier.'), { code: 'auth/user-not-found' });
+});
+export const createFirebaseUser = vi.fn(async ({ phoneNumber }: { phoneNumber: string }) => ({ uid: `fb-${phoneNumber.slice(-10)}` }));
+
 export const firebaseAdminMock = {
   apps: firebaseApps,
   initializeApp: vi.fn(() => {
@@ -25,7 +31,7 @@ export const firebaseAdminMock = {
     return app;
   }),
   credential: { cert: vi.fn(() => ({})) },
-  auth: () => ({ verifyIdToken, deleteUser: deleteFirebaseAuthUser }),
+  auth: () => ({ verifyIdToken, deleteUser: deleteFirebaseAuthUser, getUserByPhoneNumber: getFirebaseUserByPhone, createUser: createFirebaseUser }),
 };
 
 // ---- Cloudinary v2 ----

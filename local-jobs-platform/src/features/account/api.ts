@@ -46,3 +46,35 @@ export async function downloadMyData(): Promise<void> {
 export function useDeleteAccount() {
   return useMutation({ mutationFn: async () => (await api.post('/api/account/delete-request')).data.data });
 }
+
+export interface PasswordStatus {
+  has_password: boolean;
+  /** False after an OTP sign-in: that session may replace a forgotten password without quoting it. */
+  needs_current_password: boolean;
+}
+
+const passwordKey = ['account', 'password'] as const;
+
+/** Whether the signed-in person has a password, and whether changing it must quote the current one. */
+export function usePasswordStatus() {
+  return useQuery({
+    queryKey: passwordKey,
+    queryFn: async () => {
+      const me = (await api.get('/api/auth/me')).data.data as PasswordStatus;
+      return { has_password: me.has_password, needs_current_password: me.needs_current_password } satisfies PasswordStatus;
+    },
+  });
+}
+
+/** Sets or changes the password. Every other device is signed out; this one carries on with the fresh tokens. */
+export function useSetPassword() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: { current_password?: string; new_password: string }) =>
+      (await api.put('/api/auth/password', body)).data.data.tokens as { accessToken: string; refreshToken: string },
+    onSuccess: (tokens) => {
+      useAuthStore.getState().setToken(tokens.accessToken, tokens.refreshToken);
+      void queryClient.invalidateQueries({ queryKey: passwordKey });
+    },
+  });
+}

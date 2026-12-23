@@ -105,5 +105,13 @@ export default {
     noteLabel: 'New note',
     noteHint: 'Only admins see this. The person never does.',
     noteSave: 'Save note',
+    passwordTitle: 'Set a temporary password',
+    passwordBody: 'For someone who cannot get the OTP. They sign in with their number and this password, then choose their own. It stops working after 7 days, and they are signed out everywhere now.',
+    passwordSaved: 'Saved. Read it out or send it to them. It is shown only now.',
+    passwordSet: 'Set password',
+    done: 'Done',
+    signOut: 'Sign out everywhere',
+    signOutTitle: 'Sign them out on every device?',
+    signOutBody: 'Every phone and computer signed in to this account is signed out within a few minutes. They can sign in again with an OTP.',
   },
 };

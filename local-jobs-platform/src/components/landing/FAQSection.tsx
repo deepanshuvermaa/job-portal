@@ -1,74 +1,53 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { ChevronDown } from 'lucide-react';
+import { JsonLd } from '../../features/seo/JsonLd';
 
-const faqs = [
-  {
-    q: 'क्या LocalJobs मुफ़्त है? / Is LocalJobs free?',
-    a: 'हाँ, कामगारों के लिए बिल्कुल मुफ़्त है। नियोक्ता बेसिक फीचर्स मुफ़्त में इस्तेमाल कर सकते हैं। प्रीमियम फीचर्स के लिए क्रेडिट सिस्टम है। Yes, completely free for workers. Employers get basic features free, with a credit system for premium features.',
-  },
-  {
-    q: 'क्या रिज़्यूमे ज़रूरी है? / Do I need a resume?',
-    a: 'नहीं! बस अपना फ़ोन नंबर और बेसिक जानकारी दें। आपकी प्रोफाइल ही आपका रिज़्यूमे है। No! Just provide your phone number and basic info. Your profile is your resume.',
-  },
-  {
-    q: 'प्रोफाइल कैसे सत्यापित होती है? / How is profile verified?',
-    a: 'फ़ोन OTP से अकाउंट बनता है। एडमिन टीम दस्तावेज़ जाँच कर सत्यापन करती है। Phone OTP creates the account. Our admin team verifies documents for full verification.',
-  },
-  {
-    q: 'कौन-कौन से शहरों में उपलब्ध है? / Which cities are available?',
-    a: 'हम पूरे भारत में उपलब्ध हैं। दिल्ली, मुंबई, बैंगलोर, जयपुर, लखनऊ और सैकड़ों अन्य शहरों में। Available across India — Delhi, Mumbai, Bangalore, Jaipur, Lucknow, and hundreds more.',
-  },
-  {
-    q: 'नियोक्ता कैसे संपर्क करें? / How do employers contact workers?',
-    a: 'जब कोई कामगार आवेदन करता है, नियोक्ता को सत्यापित संपर्क मिलता है। सीधा फ़ोन या ऐप से बात कर सकते हैं। When a worker applies, employers get verified contact. They can talk directly via phone or app.',
-  },
-];
+export interface FaqItem {
+  q: string;
+  a: string;
+}
 
-export const FAQSection: React.FC = () => {
-  const [openIndex, setOpenIndex] = useState<number | null>(null);
+interface FAQSectionProps {
+  title: string;
+  items: FaqItem[];
+  /** Adds FAQPage structured data. Off where the page's own structured data already carries the questions. */
+  structuredData?: boolean;
+}
 
+/** Questions and answers as native disclosure widgets: keyboard and screen-reader ready, and readable without JS. */
+export const FAQSection: React.FC<FAQSectionProps> = ({ title, items, structuredData = true }) => {
+  if (items.length === 0) return null;
   return (
-    <section className="py-16 sm:py-24 px-4 sm:px-6 bg-gray-50">
-      <div className="max-w-3xl mx-auto">
-        <div className="text-center mb-12 sm:mb-16">
-          <h2 className="text-4xl sm:text-5xl md:text-6xl font-bold text-gray-900 mb-3">
-            अक्सर पूछे जाने वाले सवाल
-          </h2>
-          <p className="text-xl sm:text-2xl text-gray-500">
-            Frequently Asked Questions
-          </p>
-        </div>
-
-        <div className="space-y-3">
-          {faqs.map((faq, i) => (
-            <div
-              key={i}
-              className="bg-white rounded-xl border border-gray-100 overflow-hidden"
-            >
-              <button
-                onClick={() => setOpenIndex(openIndex === i ? null : i)}
-                className="w-full flex items-center justify-between px-6 py-5 text-left"
-              >
-                <span className="text-lg sm:text-xl font-semibold text-gray-900 pr-4">
-                  {faq.q}
-                </span>
-                <ChevronDown
-                  className={`w-5 h-5 text-gray-500 flex-shrink-0 transition-transform ${
-                    openIndex === i ? 'rotate-180' : ''
-                  }`}
-                />
-              </button>
-              {openIndex === i && (
-                <div className="px-6 pb-5">
-                  <p className="text-base sm:text-lg text-gray-600 leading-relaxed">
-                    {faq.a}
-                  </p>
-                </div>
-              )}
-            </div>
+    <section aria-labelledby="faq-title" className="bg-white px-4 py-14 sm:px-6 sm:py-20">
+      <div className="mx-auto max-w-3xl">
+        <h2 id="faq-title" className="text-center text-3xl font-semibold tracking-tight text-gray-900 sm:text-4xl">
+          {title}
+        </h2>
+        <div className="mt-8 divide-y divide-gray-200 overflow-hidden rounded-2xl border border-gray-200 bg-white">
+          {items.map((item) => (
+            <details key={item.q} className="group">
+              <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-left text-lg font-semibold text-gray-900 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500 sm:px-6 [&::-webkit-details-marker]:hidden">
+                {item.q}
+                <ChevronDown className="h-5 w-5 shrink-0 text-gray-500 transition-transform group-open:rotate-180" aria-hidden="true" />
+              </summary>
+              <p className="px-5 pb-5 text-base leading-relaxed text-gray-700 sm:px-6">{item.a}</p>
+            </details>
           ))}
         </div>
       </div>
+      {structuredData && (
+        <JsonLd
+          data={{
+            '@context': 'https://schema.org',
+            '@type': 'FAQPage',
+            mainEntity: items.map((item) => ({
+              '@type': 'Question',
+              name: item.q,
+              acceptedAnswer: { '@type': 'Answer', text: item.a },
+            })),
+          }}
+        />
+      )}
     </section>
   );
 };

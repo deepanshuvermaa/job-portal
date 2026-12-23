@@ -44,7 +44,8 @@ export async function assertOwnedJob(jobId: string, employerId: string) {
  * wording, a new employer) is live and also listed in the admin's "Jobs to check", where it can be taken down.
  * The active-job limit is checked in the insert's transaction (PLAN_LIMIT).
  */
-export async function createJob(employerId: string, input: CreateJobInput) {
+/** `afterWrite` runs in the insert's transaction, after the publish hooks (an admin posting for an employer audits there). */
+export async function createJob(employerId: string, input: CreateJobInput, afterWrite?: repo.AfterWrite) {
   await assertGoodStanding(employerId);
   const employer = await employersRepo.findModeration(employerId);
   if (!employer) throw AppError.notFound('Please complete your business profile first');
@@ -62,7 +63,10 @@ export async function createJob(employerId: string, input: CreateJobInput) {
       moderation_reasons: hold.reasons,
       moderation_phrases: hold.phrases,
     },
-    onJobPublished,
+    async (trx, job) => {
+      await onJobPublished(trx, job);
+      await afterWrite?.(trx, job);
+    },
   );
 }
 

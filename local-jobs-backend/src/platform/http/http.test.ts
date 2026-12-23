@@ -187,6 +187,17 @@ describe('rate limits', () => {
       expect((await verifyAs(app, { phone_number: '+919876500002' })).status).not.toBe(429);
     });
 
+    it('limits password guessing per typed phone, in the same bucket as OTP sign-in for that number', async () => {
+      Object.assign(config, { RATE_LIMIT_AUTH_PER_15MIN: 2, RATE_LIMIT_AUTH_IP_PER_15MIN: 100 });
+      const app = createApp();
+      // No password in the body: the limiter answers before validation, so no database is needed.
+      const guess = (phone: string, ip: string) => request(app).post('/api/auth/password/login').set('X-Forwarded-For', ip).send({ phone });
+      expect((await guess('9876500001', '100.64.0.1')).status).toBe(400);
+      expect((await verifyAs(app, { phone_number: '+919876500001' })).status).not.toBe(429);
+      expect((await guess('9876500001', '100.64.0.3')).status).toBe(429);
+      expect((await guess('9876500002', '100.64.0.3')).status).toBe(400);
+    });
+
     it('falls back to the uid when the token has no phone', async () => {
       Object.assign(config, { RATE_LIMIT_AUTH_PER_15MIN: 1, RATE_LIMIT_AUTH_IP_PER_15MIN: 100 });
       const app = createApp();

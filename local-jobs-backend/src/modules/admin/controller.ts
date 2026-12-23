@@ -1,11 +1,15 @@
 import type { Request, Response } from 'express';
 import { currentUser } from '../../platform/auth/authenticate';
 import type { Pagination } from '../../platform/http/pagination';
-import { ok, paginated } from '../../platform/http/respond';
+import { created, ok, paginated } from '../../platform/http/respond';
+import * as assisted from './assisted.service';
+import * as team from './team.service';
 import * as insight from './insight.service';
 import * as moderation from './moderation.service';
 import * as queues from './queues.service';
 import type {
+  AddTeamMemberInput,
+  AssistedJobInput,
   AuditQuery,
   BanUserInput,
   BulkDecisionInput,
@@ -35,6 +39,27 @@ export async function verifyWorker(req: Request<Params<'userId'>, unknown, Verif
 
 export async function verifyEmployer(req: Request<Params<'userId'>, unknown, VerifyProfileInput>, res: Response): Promise<void> {
   ok(res, await service.verifyProfile(context(req), 'employer', req.params.userId, req.body));
+}
+
+/** 201 with the job and whether an employer account was opened for it. */
+export async function postJobForEmployer(req: Request<object, unknown, AssistedJobInput>, res: Response): Promise<void> {
+  created(res, await assisted.postJobForEmployer(context(req), req.body));
+}
+
+export async function listTeam(_req: Request, res: Response): Promise<void> {
+  ok(res, await team.listTeam());
+}
+
+export async function addTeamMember(req: Request<object, unknown, AddTeamMemberInput>, res: Response): Promise<void> {
+  created(res, await team.addTeamMember(context(req), req.body));
+}
+
+export async function changeTeamRole(req: Request<Params<'userId'>, unknown, { role: AddTeamMemberInput['role'] }>, res: Response): Promise<void> {
+  ok(res, await team.changeTeamRole(context(req), req.params.userId, req.body.role));
+}
+
+export async function removeTeamMember(req: Request<Params<'userId'>>, res: Response): Promise<void> {
+  ok(res, await team.removeTeamMember(context(req), req.params.userId));
 }
 
 export async function me(req: Request, res: Response): Promise<void> {

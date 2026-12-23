@@ -51,7 +51,7 @@ export const WorkerDashboard: React.FC = () => {
         {applications.data && <HireRequests applications={applications.data.items} />}
         <WorkerInterviews limit={2} />
         <VerificationStatusNotice kind="worker" profile={profile.data} />
-        {profile.data && <IdCheckCard status={profile.data.verification_status} />}
+        {profile.data && <IdCheckCard profile={profile.data} />}
         {profile.data && <ProfileCompletionCard kind="worker" completion={profile.data.completion} />}
         {applications.data && <RecentApplications items={applications.data.items} />}
         {applications.isError && <ErrorState compact error={applications.error} onRetry={() => applications.refetch()} />}

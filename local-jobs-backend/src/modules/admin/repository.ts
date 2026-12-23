@@ -58,7 +58,7 @@ export async function dashboardCounts() {
 }
 
 export function findAccount(userId: string) {
-  return db.selectFrom('users').select(['id', 'role', 'deleted_at', 'deleted_by', 'anonymised_at']).where('id', '=', userId).executeTakeFirst();
+  return db.selectFrom('users').select(['id', 'role', 'phone', 'deleted_at', 'deleted_by', 'anonymised_at']).where('id', '=', userId).executeTakeFirst();
 }
 
 /**

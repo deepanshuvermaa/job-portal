@@ -19,7 +19,7 @@ export async function summary(): Promise<Counts> {
       from employer_profiles where verification_status = 'pending' and deleted_at is null
     union all
     select 'worker_id_check', count(*)::int, min(created_at)
-      from worker_profiles where verification_status = 'pending' and deleted_at is null
+      from worker_profiles where verification_status = 'pending' and aadhaar_front_url is not null and deleted_at is null
     union all
     select 'flagged_jobs', count(*)::int, min(created_at) from jobs where ${FLAGGED_JOBS} and deleted_at is null
     union all
@@ -47,15 +47,20 @@ export function employerQueue(page: Pagination) {
     .execute();
 }
 
+/**
+ * Workers who sent an ID and were not approved by the automatic check (aadhaar-ocr.task): `id_check` says why, or is null
+ * while the check is still running. A worker who has not sent an ID has nothing to check and is not listed.
+ */
 export function workerQueue(page: Pagination) {
   return db
     .selectFrom('worker_profiles as p')
     .innerJoin('users as u', 'u.id', 'p.user_id')
     .select([
-      'p.user_id as id', 'p.user_id', 'p.full_name', 'p.city', 'p.state', 'p.aadhaar_last4', 'p.ocr_verified', 'p.photo_url',
+      'p.user_id as id', 'p.user_id', 'p.full_name', 'p.city', 'p.state', 'p.aadhaar_last4', 'p.aadhaar_name', 'p.id_check', 'p.ocr_verified', 'p.photo_url',
       'p.aadhaar_front_url', 'p.aadhaar_back_url', 'p.resume_url', 'u.phone', 'p.created_at as queued_at',
     ])
     .where('p.verification_status', '=', 'pending')
+    .where('p.aadhaar_front_url', 'is not', null)
     .where('p.deleted_at', 'is', null)
     .orderBy('p.created_at')
     .limit(page.limit)

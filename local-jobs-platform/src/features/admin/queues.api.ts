@@ -35,6 +35,10 @@ export interface WorkerQueueItem extends QueueItemBase {
   state: string | null;
   phone: string;
   aadhaar_last4: string | null;
+  /** The name the automatic check read from the ID, to compare with `full_name`. */
+  aadhaar_name: string | null;
+  /** Why the automatic check left it here: `name_mismatch`, `duplicate`, `unreadable`; `passed` or null (no result yet) otherwise. */
+  id_check: string | null;
   ocr_verified: boolean | null;
   photo_url: string | null;
   aadhaar_front_url: string | null;

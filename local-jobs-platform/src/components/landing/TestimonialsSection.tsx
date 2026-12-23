@@ -1,75 +1,59 @@
 import React from 'react';
-import { Star } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '../../services/api';
+import { sizedImageUrl } from '../../shared/lib/imageUrl';
+import type { Language } from '../../types';
 
-const testimonials = [
-  {
-    name: 'राजेश कुमार',
-    role: 'Delivery Boy, Delhi',
-    text: 'LocalJobs से मुझे 2 दिन में नौकरी मिल गई। बहुत आसान प्रोसेस है।',
-    textEn: 'Got a job in 2 days through LocalJobs. Very easy process.',
-    rating: 5,
-  },
-  {
-    name: 'Priya Sharma',
-    role: 'Restaurant Owner, Mumbai',
-    text: 'हमारे रेस्टोरेंट के लिए 3 वेटर मिले, सब सत्यापित और भरोसेमंद।',
-    textEn: 'Found 3 verified waiters for our restaurant. All trustworthy.',
-    rating: 5,
-  },
-  {
-    name: 'अमित वर्मा',
-    role: 'Driver, Jaipur',
-    text: 'बिना रिज़्यूमे के अप्लाई किया, सीधा मालिक से बात हुई। कोई बिचौलिया नहीं।',
-    textEn: 'Applied without resume, talked directly to the owner. No middleman.',
-    rating: 4,
-  },
-  {
-    name: 'Sunita Devi',
-    role: 'Shop Owner, Lucknow',
-    text: 'पहले काम वालों को ढूंढना बहुत मुश्किल था। LocalJobs ने आसान बना दिया।',
-    textEn: 'Finding workers used to be very hard. LocalJobs made it easy.',
-    rating: 5,
-  },
-];
+interface Testimonial {
+  id: string;
+  quote: string;
+  quote_hindi: string | null;
+  author_name: string;
+  author_role: string | null;
+  author_company: string | null;
+  photo_url: string | null;
+}
 
-export const TestimonialsSection: React.FC = () => {
+/**
+ * What real users said, as entered by the team (`GET /api/public/testimonials`). Renders nothing until there is at
+ * least one: invented quotes or ratings would be fake reviews.
+ */
+export const TestimonialsSection: React.FC<{ title: string; lang: Language }> = ({ title, lang }) => {
+  const { data } = useQuery({
+    queryKey: ['public', 'testimonials'],
+    queryFn: async () => (await api.get('/api/public/testimonials')).data.data as Testimonial[],
+    staleTime: 60 * 60 * 1000,
+    retry: false,
+  });
+  if (!data?.length) return null;
   return (
-    <section className="py-16 sm:py-24 px-4 sm:px-6 bg-white">
-      <div className="max-w-5xl mx-auto">
-        <div className="text-center mb-12 sm:mb-16">
-          <h2 className="text-4xl sm:text-5xl md:text-6xl font-bold text-gray-900 mb-3">
-            लोग क्या कहते हैं
-          </h2>
-          <p className="text-xl sm:text-2xl text-gray-500">
-            What People Say
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-          {testimonials.map((t, i) => (
-            <div
-              key={i}
-              className="bg-gray-50 rounded-2xl p-6 sm:p-8 border border-gray-100"
-            >
-              <div className="flex gap-1 mb-4">
-                {Array.from({ length: 5 }).map((_, j) => (
-                  <Star
-                    key={j}
-                    className={`w-5 h-5 ${j < t.rating ? 'text-yellow-400 fill-yellow-400' : 'text-gray-300'}`}
-                  />
-                ))}
-              </div>
-              <p className="text-lg sm:text-xl text-gray-800 leading-relaxed mb-2">
-                "{t.text}"
-              </p>
-              <p className="text-base text-gray-500 mb-4">{t.textEn}</p>
-              <div>
-                <p className="text-lg font-bold text-gray-900">{t.name}</p>
-                <p className="text-base text-gray-500">{t.role}</p>
-              </div>
-            </div>
+    <section aria-labelledby="testimonials-title" className="bg-gray-50 py-14 sm:py-20">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <h2 id="testimonials-title" className="text-center text-3xl font-semibold tracking-tight text-gray-900 sm:text-4xl">
+          {title}
+        </h2>
+        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {data.slice(0, 6).map((t) => (
+            <li key={t.id}>
+              <figure className="flex h-full flex-col rounded-2xl border border-gray-200 bg-white p-6">
+                <blockquote className="flex-1 text-lg leading-relaxed text-gray-800">
+                  “{lang === 'hi' && t.quote_hindi ? t.quote_hindi : t.quote}”
+                </blockquote>
+                <figcaption className="mt-5 flex items-center gap-3">
+                  {t.photo_url && (
+                    <img src={sizedImageUrl(t.photo_url, 48)} alt="" width={48} height={48} loading="lazy" className="h-12 w-12 rounded-full object-cover" />
+                  )}
+                  <span className="min-w-0">
+                    <span className="block font-semibold text-gray-900">{t.author_name}</span>
+                    {(t.author_role || t.author_company) && (
+                      <span className="block text-base text-gray-600">{[t.author_role, t.author_company].filter(Boolean).join(', ')}</span>
+                    )}
+                  </span>
+                </figcaption>
+              </figure>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
     </section>
   );

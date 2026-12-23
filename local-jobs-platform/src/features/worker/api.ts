@@ -28,10 +28,19 @@ export interface WorkerProfile {
   verification_status?: string;
   rejection_code?: string | null;
   rejection_reason?: string | null;
+  /** A private `cld:` reference, never a link; only its presence matters here. */
+  aadhaar_front_url?: string | null;
+  /** The only part of the Aadhaar number the server ever sends. */
+  aadhaar_last4?: string | null;
+  /** The automatic ID check: `passed`, `name_mismatch`, `duplicate` or `unreadable`; null until it has read the last photo. */
+  id_check?: string | null;
   average_rating?: number;
 }
 
-export type WorkerProfileUpdate = Omit<WorkerProfile, 'user_id' | 'photo_url' | 'voice_intro_url' | 'completion' | 'verification_status' | 'average_rating'>;
+export type WorkerProfileUpdate = Omit<
+  WorkerProfile,
+  'user_id' | 'photo_url' | 'voice_intro_url' | 'completion' | 'verification_status' | 'average_rating' | 'aadhaar_front_url' | 'aadhaar_last4' | 'id_check'
+>;
 
 /** GET/PUT /api/job-alerts/preferences. The backend names the on/off switch `is_active`. */
 export interface JobAlertPrefs {

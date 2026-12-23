@@ -13,17 +13,29 @@ export interface TokenClaims {
   role: Role;
   /** `users.token_version` when issued (#15). Refresh refuses a token behind it. Tokens from before it count as 0. */
   tv: number;
+  /**
+   * How the session began. An OTP session proves the phone, so it may set a new password without the old one (a
+   * forgotten password). Tokens from before this claim have none and are treated like a password session.
+   */
+  via?: SignInMethod;
 }
+
+export type SignInMethod = 'otp' | 'password';
 
 export interface TokenPair {
   accessToken: string;
   refreshToken: string;
 }
 
-const claimsSchema = z.object({ userId: z.string().min(1), role: z.enum(ROLES), tv: z.number().int().nonnegative().default(0) });
+const claimsSchema = z.object({
+  userId: z.string().min(1),
+  role: z.enum(ROLES),
+  tv: z.number().int().nonnegative().default(0),
+  via: z.enum(['otp', 'password']).optional(),
+});
 
 function sign(claims: TokenClaims, secret: string, expiresIn: string): string {
-  return jwt.sign({ userId: claims.userId, role: claims.role, tv: claims.tv }, secret, { expiresIn } as SignOptions);
+  return jwt.sign({ userId: claims.userId, role: claims.role, tv: claims.tv, ...(claims.via ? { via: claims.via } : {}) }, secret, { expiresIn } as SignOptions);
 }
 
 function verify(token: string, secret: string): TokenClaims {
@@ -34,8 +46,8 @@ function verify(token: string, secret: string): TokenClaims {
   }
 }
 
-export function issueTokens(userId: string, role: Role, tokenVersion: number): TokenPair {
-  const claims = { userId, role, tv: tokenVersion };
+export function issueTokens(userId: string, role: Role, tokenVersion: number, via?: SignInMethod): TokenPair {
+  const claims = { userId, role, tv: tokenVersion, via };
   return {
     accessToken: sign(claims, config.JWT_SECRET, config.JWT_EXPIRES_IN),
     refreshToken: sign(claims, config.JWT_REFRESH_SECRET, config.JWT_REFRESH_EXPIRES_IN),

@@ -540,6 +540,16 @@ export interface Testimonials {
   updated_at: Generated<Timestamp | null>;
 }
 
+export interface UserPasswords {
+  failures: Generated<number>;
+  hash: string;
+  locked_until: Timestamp | null;
+  set_at: Generated<Timestamp>;
+  set_by: string | null;
+  temporary: Generated<boolean>;
+  user_id: string;
+}
+
 export interface Users {
   anonymised_at: Timestamp | null;
   banned_at: Timestamp | null;
@@ -590,6 +600,7 @@ export interface WorkerProfiles {
    * Always NULL since mask_aadhaar_IRREVERSIBLE. Use aadhaar_last4.
    */
   aadhaar_number: string | null;
+  aadhaar_sha256: string | null;
   address: string | null;
   alternate_phones: Generated<Json | null>;
   average_rating: Generated<Numeric | null>;
@@ -607,6 +618,7 @@ export interface WorkerProfiles {
   gender: string | null;
   has_resume: Generated<boolean | null>;
   id: Generated<string>;
+  id_check: string | null;
   is_boosted: Generated<boolean | null>;
   joining_days: string | null;
   languages: string[] | null;
@@ -675,6 +687,7 @@ export interface DB {
   scheduled_interviews: ScheduledInterviews;
   subscriptions: Subscriptions;
   testimonials: Testimonials;
+  user_passwords: UserPasswords;
   users: Users;
   worker_boosts: WorkerBoosts;
   worker_profiles: WorkerProfiles;

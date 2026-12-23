@@ -53,7 +53,7 @@ export const PhoneField: React.FC<PhoneFieldProps> = ({
 
   return (
     <div>
-      <label htmlFor={id} className="block text-base font-medium text-gray-900">
+      <label htmlFor={id} className="block text-base font-semibold text-gray-800">
         {label}
       </label>
       <div

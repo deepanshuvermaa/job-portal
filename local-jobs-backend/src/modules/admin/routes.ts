@@ -31,6 +31,8 @@ adminRoutes.put('/api/admin/users/:userId/unban', allow('users.ban'), validate({
 adminRoutes.delete('/api/admin/users/:userId', allow('users.delete'), validate({ params: s.userParams, body: s.deleteUserBody }), wrap(controller.deleteUser));
 
 adminRoutes.get('/api/admin/jobs/all', allow('jobs.moderate'), validate({ query: s.listJobsQuery }), wrap(controller.allJobs));
+// Assisted posting: a job for an employer who will not fill the form, opening their account if they have none.
+adminRoutes.post('/api/admin/jobs', allow('jobs.moderate'), validate({ body: s.assistedJobBody }), wrap(controller.postJobForEmployer));
 adminRoutes.put('/api/admin/jobs/:jobId/approve', allow('jobs.moderate'), job, wrap(controller.approveJob));
 adminRoutes.put('/api/admin/jobs/:jobId/reject', allow('jobs.moderate'), validate({ params: s.jobParams, body: s.rejectJobBody }), wrap(controller.rejectJob));
 
@@ -40,6 +42,12 @@ adminRoutes.put('/api/admin/reports/:reportId', allow(reportUpdatePermission), v
 adminRoutes.get('/api/admin/reviews', allow('reviews.moderate'), validate({ query: s.listReviewsQuery }), wrap(controller.reviews));
 adminRoutes.put('/api/admin/reviews/:reviewId/hide', allow('reviews.moderate'), validate({ params: s.reviewParams, body: p.optionalReasonBody }), wrap(controller.hideReview));
 adminRoutes.put('/api/admin/reviews/:reviewId/show', allow('reviews.moderate'), review, wrap(controller.showReview));
+
+// The admin team: owner only.
+adminRoutes.get('/api/admin/team', allow('admins.manage'), wrap(controller.listTeam));
+adminRoutes.post('/api/admin/team', allow('admins.manage'), validate({ body: s.addTeamMemberBody }), wrap(controller.addTeamMember));
+adminRoutes.put('/api/admin/team/:userId', allow('admins.manage'), validate({ params: s.userParams, body: s.teamRoleBody }), wrap(controller.changeTeamRole));
+adminRoutes.delete('/api/admin/team/:userId', allow('admins.manage'), user, wrap(controller.removeTeamMember));
 
 adminRoutes.get('/api/admin/audit-logs', allow('audit.view'), validate({ query: s.auditQuery }), wrap(controller.auditLog));
 
@@ -65,4 +73,6 @@ adminRoutes.put('/api/admin/users/:userId/posting/suspend', allow('users.ban'), 
 adminRoutes.put('/api/admin/users/:userId/posting/restore', allow('users.ban'), validate({ params: s.userParams, body: p.optionalReasonBody }), wrap(people.restorePosting));
 adminRoutes.put('/api/admin/users/:userId/unlocks/:unlockId/revoke', allow(revokeUnlockPermission), validate({ params: p.unlockParams, body: p.revokeUnlockBody }), wrap(people.revokeUnlock));
 adminRoutes.put('/api/admin/users/:userId/unlocks/:unlockId/reinstate', allow('users.ban'), validate({ params: p.unlockParams, body: p.optionalReasonBody }), wrap(people.reinstateUnlock));
+adminRoutes.put('/api/admin/users/:userId/password', allow('users.credentials'), validate({ params: s.userParams, body: s.temporaryPasswordBody }), wrap(people.setTemporaryPassword));
+adminRoutes.post('/api/admin/users/:userId/sessions/revoke', allow('users.ban'), validate({ params: s.userParams, body: p.optionalReasonBody }), wrap(people.signOutEverywhere));
 adminRoutes.post('/api/admin/users/:userId/notes', allow('users.view'), validate({ params: s.userParams, body: p.noteBody }), wrap(people.addNote));

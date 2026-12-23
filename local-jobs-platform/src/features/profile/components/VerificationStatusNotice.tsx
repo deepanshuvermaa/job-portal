@@ -6,15 +6,13 @@ import { Button, Card } from '../../../shared/ui';
 import { useI18n } from '../../../shared/lib/i18n';
 import { apiErrorMessage } from '../../../shared/lib/apiError';
 import { useResubmitVerification, type ProfileKind } from '../api';
+import { rejectionCopy } from '../rejection';
 
 export interface VerificationFields {
   verification_status?: string;
   rejection_code?: string | null;
   rejection_reason?: string | null;
 }
-
-/** Reasons that have a specific next step; any other code falls back to the general one. */
-const STEP_CODES = ['docs_unclear', 'details_mismatch', 'looks_like_scam', 'duplicate'];
 
 const EDIT_PATH: Record<ProfileKind, string> = { worker: '/worker/profile/edit', employer: '/employer/profile/edit' };
 
@@ -27,10 +25,7 @@ export const VerificationStatusNotice: React.FC<{ kind: ProfileKind; profile?: V
   const resubmit = useResubmitVerification(kind);
   if (profile?.verification_status !== 'rejected') return null;
 
-  const code = profile.rejection_code;
-  const preset = code ? t(`rejectionReasons.${code}`) : null;
-  const reason = [preset, profile.rejection_reason].filter(Boolean).join('. ');
-  const step = t(`verificationNotice.step.${code && STEP_CODES.includes(code) ? code : 'default'}`);
+  const { reason, step } = rejectionCopy(profile, t);
 
   const send = () =>
     resubmit.mutate(undefined, {

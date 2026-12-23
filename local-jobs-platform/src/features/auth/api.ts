@@ -67,6 +67,30 @@ export async function registerEmployer(payload: EmployerRegistration): Promise<S
   return data.data as SessionResult;
 }
 
+/** `POST /api/auth/password/login`: a second way in beside OTP, for people given a password or who set one. */
+export interface PasswordLoginResult extends SessionResult {
+  /** A password someone else (an admin) set: the person picks their own before anything else. */
+  mustChangePassword: boolean;
+}
+
+export async function passwordLogin(phone: string, password: string): Promise<PasswordLoginResult> {
+  const { data } = await api.post('/api/auth/password/login', { phone, password });
+  return data.data as PasswordLoginResult;
+}
+
+/**
+ * Swaps an admin-set password for the person's own before the session is stored, using the access token the
+ * password sign-in returned. The server signs out every other session and answers with fresh tokens.
+ */
+export async function chooseOwnPassword(accessToken: string, currentPassword: string, newPassword: string): Promise<AuthTokens> {
+  const { data } = await api.put(
+    '/api/auth/password',
+    { current_password: currentPassword, new_password: newPassword },
+    { headers: { Authorization: `Bearer ${accessToken}` } }
+  );
+  return data.data.tokens as AuthTokens;
+}
+
 export async function loadCurrentUser(): Promise<User> {
   const { data } = await api.get('/api/auth/me');
   return data.data as User;
@@ -91,15 +115,15 @@ async function fetchStatsWithin(ms: number): Promise<{ jobs?: number }> {
 }
 
 /**
- * Open-jobs count for the desktop brand panel, or null when it should not be shown
- * (mobile, failed, slower than 1.5 s, or under 25 jobs).
+ * Open-jobs count, or null when it should not be shown (failed, slower than 1.5 s, or under 25 jobs).
+ * The login screen's brand panel asks only on desktop (`desktopOnly`); the landing page asks on every screen.
  */
-export function useOpenJobsCount() {
+export function useOpenJobsCount({ desktopOnly = true }: { desktopOnly?: boolean } = {}) {
   const [isDesktop] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.(DESKTOP_QUERY).matches);
   return useQuery({
     queryKey: ['public', 'stats'],
     queryFn: () => fetchStatsWithin(STATS_DEADLINE_MS),
-    enabled: isDesktop,
+    enabled: isDesktop || !desktopOnly,
     staleTime: 10 * 60 * 1000,
     retry: false,
     select: (stats) => {

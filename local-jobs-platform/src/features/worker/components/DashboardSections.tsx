@@ -1,10 +1,11 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Bell, ChevronRight, Flag, Lock, ShieldCheck } from 'lucide-react';
+import { Bell, ChevronRight, Flag, KeyRound, Lock, ShieldCheck } from 'lucide-react';
 import { Card, StatusBadge } from '../../../shared/ui';
 import { useI18n } from '../../../shared/lib/i18n';
 import { JOB_CATEGORIES } from '../../../utils/constants';
 import { optionLabel } from '../../jobs/optionLabel';
+import { profileEditPath } from '../../profile/fields';
 import type { WorkerApplication } from '../../applications/api';
 import type { WorkerProfile } from '../api';
 
@@ -14,8 +15,11 @@ const ID_HINT: Record<string, string> = {
   rejected: 'workerDashboard.idRejected',
 };
 
-export const IdCheckCard: React.FC<{ status?: string }> = ({ status = 'pending' }) => {
+/** The ID check's state. A pending worker who has not sent an ID photo is asked for one, not told it is being checked. */
+export const IdCheckCard: React.FC<{ profile: Pick<WorkerProfile, 'verification_status' | 'aadhaar_front_url'> }> = ({ profile }) => {
   const { t } = useI18n();
+  const status = profile.verification_status ?? 'pending';
+  const missing = status === 'pending' && !profile.aadhaar_front_url;
   return (
     <Card>
       <div className="flex items-center justify-between gap-3">
@@ -23,9 +27,14 @@ export const IdCheckCard: React.FC<{ status?: string }> = ({ status = 'pending' 
           <ShieldCheck className="h-5 w-5 text-gray-600" aria-hidden="true" />
           {t('workerDashboard.idCheck')}
         </h2>
-        <StatusBadge kind="verification" status={status} size="sm" />
+        {!missing && <StatusBadge kind="verification" status={status} size="sm" />}
       </div>
-      <p className="mt-2 text-base text-gray-700">{t(ID_HINT[status] ?? ID_HINT.pending)}</p>
+      <p className="mt-2 text-base text-gray-700">{t(missing ? 'workerDashboard.idMissing' : (ID_HINT[status] ?? ID_HINT.pending))}</p>
+      {missing && (
+        <Link to={profileEditPath('worker', 'id_document')} className="inline-flex min-h-[44px] items-center text-base font-semibold text-primary-700">
+          {t('workerDashboard.idAdd')}
+        </Link>
+      )}
     </Card>
   );
 };
@@ -113,6 +122,7 @@ export const ProfileSummary: React.FC<{ profile: WorkerProfile }> = ({ profile }
 const MENU = [
   { to: '/worker/job-alerts', icon: Bell, title: 'workerDashboard.jobAlerts', hint: 'workerDashboard.jobAlertsHint' },
   { to: '/reports', icon: Flag, title: 'workerDashboard.myReports', hint: 'workerDashboard.myReportsHint' },
+  { to: '/account/password', icon: KeyRound, title: 'accountPassword.menuLabel', hint: 'accountPassword.menuHint' },
   { to: '/account', icon: Lock, title: 'account.menuLabel', hint: 'account.menuHint' },
 ];
 

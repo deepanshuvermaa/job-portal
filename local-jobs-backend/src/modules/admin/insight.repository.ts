@@ -22,13 +22,14 @@ export function phoneDigitsOf(term: string): string | null {
   return digits;
 }
 
-export async function searchUsers(term: string | undefined, page: Pagination, includeDeleted: boolean) {
+export async function searchUsers(term: string | undefined, page: Pagination, includeDeleted: boolean, role?: string) {
   const name = sql<string | null>`coalesce(wp.full_name, ep.business_name)`;
   let base = db
     .selectFrom('users as u')
     .leftJoin('worker_profiles as wp', 'wp.user_id', 'u.id')
     .leftJoin('employer_profiles as ep', 'ep.user_id', 'u.id');
   if (!includeDeleted) base = base.where('u.deleted_at', 'is', null);
+  if (role) base = base.where('u.role', '=', role);
   if (term) {
     const like = `%${escapeLike(term)}%`;
     const phone = phoneDigitsOf(term);

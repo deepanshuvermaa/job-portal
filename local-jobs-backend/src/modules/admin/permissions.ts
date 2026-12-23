@@ -21,8 +21,12 @@ export const PERMISSIONS = [
   'users.view',
   'users.ban',
   'users.delete',
+  /** Setting someone's password lets the admin sign in as them, so it stays with the owner-level role. */
+  'users.credentials',
   'audit.view',
   'billing.manage',
+  /** Who has console access and with which role. */
+  'admins.manage',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 

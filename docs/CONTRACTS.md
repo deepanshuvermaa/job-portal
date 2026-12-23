@@ -158,7 +158,7 @@ S2 greps the code for the full list.
 - *S1:* `GET /api/subscriptions/my` keeps its shape.
 - The old `/payments/create-subscription` and `/payments/verify-subscription` never existed. The frontend must not call them.
 
-**A3. Login return URL alias (S3).** The landing page links to `/auth/phone?redirect=/employer/browse-workers`, and the landing page is frozen. `/auth/phone` therefore accepts **both** `?next=` and `?redirect=`, with `next` winning if both are present. Both go through the same same-origin path validation.
+**A3. Login return URL alias (S3).** The old landing page linked to `/auth/phone?redirect=/employer/browse-workers`, and those links are still shared. `/auth/phone` therefore accepts **both** `?next=` and `?redirect=`, with `next` winning if both are present. Both go through the same same-origin path validation.
 
 **A4. City autocomplete fix (S4).** `CityAutocomplete` must call the cities endpoint through the shared `api` client (`/api/public/cities`). The current `${VITE_API_URL}/public/cities` misses `/api` and is broken in production. This changes behaviour only, not pixels. The landing screenshot guard must still pass.
 

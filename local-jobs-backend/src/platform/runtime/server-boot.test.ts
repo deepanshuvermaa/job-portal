@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 
 // server.ts is the one-service entry (D1): API always, scheduler + background tasks unless RUN_WORKER=false.
@@ -79,7 +80,7 @@ describe('one process: API, scheduler and background tasks (D1)', () => {
     config.NODE_ENV = 'production';
     existsSync.mockReturnValue(true);
     await boot();
-    expect(existsSync).toHaveBeenCalledWith('/nonexistent-site-dir/index.html');
+    expect(existsSync).toHaveBeenCalledWith(path.join('/nonexistent-site-dir', 'index.html'));
     expect(events).toEqual(['sentry', 'role-check', 'listen', 'background']);
   });
 

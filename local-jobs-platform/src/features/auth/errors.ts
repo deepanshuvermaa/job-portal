@@ -33,6 +33,9 @@ export const BACKEND_ERROR_MAP: Record<string, AuthErrorKey> = {
   VALIDATION_ERROR: 'validation',
   // #18: the server accepts only +91 mobiles, whatever Firebase verified.
   PHONE_NOT_SUPPORTED: 'phoneNotSupported',
+  WRONG_PASSWORD: 'wrongPassword',
+  PASSWORD_LOCKED: 'passwordLocked',
+  PASSWORD_EXPIRED: 'passwordExpired',
 };
 
 /** An error raised by the auth flow itself, already mapped to a message key. */

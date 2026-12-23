@@ -33,6 +33,20 @@ describe('QueueView', () => {
     expect(screen.getByText(/Aadhaar ending 1234/)).toBeInTheDocument();
   });
 
+  it('says why each ID waits and puts the name read from the ID under the profile name', async () => {
+    vi.mocked(api.get).mockImplementation(async (url: string) => ({
+      data: {
+        data: url === '/api/admin/me'
+          ? { role: 'moderator', permissions: ['queues.view'] }
+          : [{ ...WORKERS[0], id_check: 'name_mismatch', aadhaar_name: 'RAVI KUMAR' }, { ...WORKERS[1], id_check: null, aadhaar_name: null }],
+      },
+    }));
+    renderWithProviders(<QueueView queue="worker_id_check" />);
+    expect(await screen.findByText('Name on ID: RAVI KUMAR')).toBeInTheDocument();
+    expect(screen.getByText('Name on the ID does not match the profile')).toBeInTheDocument();
+    expect(screen.getByText('No automatic result yet. Look at the ID yourself.')).toBeInTheDocument();
+  });
+
   it('will not reject without a reason, then sends the chosen reason', async () => {
     setup();
     await screen.findByText('Ramesh');

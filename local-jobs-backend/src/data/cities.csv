@@ -1,8 +1,8 @@
 name,name_hi,state,lat,lng,population
-Mumbai,बम्बई,Maharashtra,19.07283,72.88261,12691836
+Mumbai,मुंबई,Maharashtra,19.07283,72.88261,12691836
 Delhi,दिल्ली,Delhi,28.65195,77.23149,11034555
-Bangalore,बंगलौर,Karnataka,12.97194,77.59369,8495492
-Bengaluru,बंगलौर,Karnataka,12.97194,77.59369,8495492
+Bangalore,बेंगलुरु,Karnataka,12.97194,77.59369,8495492
+Bengaluru,बेंगलुरु,Karnataka,12.97194,77.59369,8495492
 Hyderabad,हैदराबाद,Telangana,17.38405,78.45636,6993262
 Ahmedabad,अहमदाबाद,Gujarat,23.02579,72.58727,6357693
 Chennai,चेन्नई,Tamil Nadu,13.08784,80.27847,4681087
@@ -24,19 +24,19 @@ Pimpri-Chinchwad,पिंपरी-चिंचवड,Maharashtra,18.61867,73.8
 Patna,पटना,Bihar,25.59408,85.13563,1684297
 Kallakurichi,,Tamil Nadu,11.73379,78.95925,1682687
 Ludhiana,लुधियाना,Punjab,30.91204,75.85379,1618879
-Nashik,नाशीक,Maharashtra,19.99727,73.79096,1486053
+Nashik,नासिक,Maharashtra,19.99727,73.79096,1486053
 Madurai,मदुरई,Tamil Nadu,9.91900,78.11953,1465625
 Tirunelveli,तिरूनेलवेली,Tamil Nadu,8.72742,77.68380,1435844
 Agra,आगरा,Uttar Pradesh,27.18333,78.01667,1430055
 Faridabad,फरीदाबाद,Haryana,28.41124,77.31316,1414050
-Rajkot,,Gujarat,22.29161,70.79322,1390640
+Rajkot,राजकोट,Gujarat,22.29161,70.79322,1390640
 Najafgarh,नजफगढ़,Delhi,28.60922,76.97982,1365000
 Jamshedpur,जमशेदपुर,Jharkhand,22.80278,86.18545,1339438
 Pimpri,पिंपरी,Maharashtra,18.62292,73.80696,1284606
-Kalyan,,Maharashtra,19.24370,73.13554,1262255
-Kalyan-Dombivli,डोंबिवली,Maharashtra,19.21667,73.08333,1247327
+Kalyan,कल्याण,Maharashtra,19.24370,73.13554,1262255
+Kalyan-Dombivli,कल्याण-डोंबिवली,Maharashtra,19.21667,73.08333,1247327
 Meerut,मेरठ,Uttar Pradesh,28.98002,77.70636,1223184
-Virar,,Maharashtra,19.45591,72.81136,1222390
+Virar,विरार,Maharashtra,19.45591,72.81136,1222390
 Nowrangapur,,Odisha,19.23114,82.54826,1220946
 Srinagar,श्रीनगर,Jammu and Kashmir,34.08565,74.80555,1206419
 Ghaziabad,ग़ाज़ियाबाद,Uttar Pradesh,28.66535,77.43915,1199191
@@ -48,16 +48,16 @@ Vijayawada,विजयवाडा,Andhra Pradesh,16.50745,80.64660,1143232
 Ranchi,राँची,Jharkhand,23.34316,85.30940,1120374
 Jabalpur,जबलपुर,Madhya Pradesh,23.16697,79.95006,1081677
 Allahabad,इलाहाबाद,Uttar Pradesh,25.44478,81.84322,1073438
-Prayagraj,इलाहाबाद,Uttar Pradesh,25.44478,81.84322,1073438
+Prayagraj,प्रयागराज,Uttar Pradesh,25.44478,81.84322,1073438
 Visakhapatnam,विशाखापत्तनम,Andhra Pradesh,17.68009,83.20161,1063178
 Jodhpur,जोधपुर,Rajasthan,26.26841,73.00594,1056191
 Gwalior,ग्वालियर,Madhya Pradesh,26.22983,78.17337,1054420
-Howrah,,West Bengal,22.57688,88.31857,1027672
+Howrah,हावड़ा,West Bengal,22.57688,88.31857,1027672
 Raipur,रायपुर,Chhattisgarh,21.23333,81.63333,1027264
 Tiruchirappalli,तिरुचिरापल्ली,Tamil Nadu,10.81550,78.69651,1022518
 Kota,कोटा,Rajasthan,25.18254,75.83907,1001694
 Shivaji Nagar,,Maharashtra,18.53017,73.85263,1000000
-Solapur,सोलापूर,Maharashtra,17.67152,75.91044,997281
+Solapur,सोलापुर,Maharashtra,17.67152,75.91044,997281
 Chandigarh,चंडीगढ़,Chandigarh,30.73629,76.78840,970602
 Tiruppur,तिरूपुर,Tamil Nadu,11.11541,77.35456,963173
 Guwahati,गुवाहाटी,Assam,26.18440,91.74580,962334

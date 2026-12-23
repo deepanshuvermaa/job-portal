@@ -1,4 +1,4 @@
-import { Briefcase, Flag, IndianRupee, Inbox, LayoutDashboard, ScrollText, Star, Users } from 'lucide-react';
+import { Briefcase, Flag, IndianRupee, Inbox, LayoutDashboard, ScrollText, ShieldCheck, Star, Users } from 'lucide-react';
 import type { NavTab } from '../../app/navigation';
 import type { AdminPermission } from './api';
 
@@ -16,4 +16,5 @@ export const ADMIN_TABS: AdminNavTab[] = [
   { to: '/admin/reviews', icon: Star, labelKey: 'adminNav.reviews', match: ['/admin/reviews'], permission: 'reviews.moderate' },
   { to: '/admin/audit', icon: ScrollText, labelKey: 'adminNav.audit', match: ['/admin/audit'], permission: 'audit.view' },
   { to: '/admin/billing', icon: IndianRupee, labelKey: 'adminNav.billing', match: ['/admin/billing'], permission: 'billing.manage' },
+  { to: '/admin/team', icon: ShieldCheck, labelKey: 'adminNav.team', match: ['/admin/team'], permission: 'admins.manage' },
 ];

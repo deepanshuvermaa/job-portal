@@ -1,7 +1,7 @@
 import { sql } from 'kysely';
 import { columnsOf, db } from '../../platform/db/db';
 import { offsetOf } from '../../platform/http/pagination';
-import { PUBLIC_JOB_COLUMNS, distanceKm, employerInGoodStanding, feedJobs, notExpired, type FeedFilters } from '../jobs/repository';
+import { PUBLIC_JOB_COLUMNS, cityMatches, distanceKm, employerInGoodStanding, feedJobs, notExpired, type FeedFilters } from '../jobs/repository';
 import type { PublicJobsQuery } from './schemas';
 import { WORKER_CARD_COLUMNS } from './worker-columns';
 
@@ -48,7 +48,7 @@ export async function stats() {
 }
 
 
-const EMPLOYER_BADGE = ['ep.business_name', 'ep.company_logo_url', 'ep.verification_status as employer_verification_status'] as const;
+export const EMPLOYER_BADGE = ['ep.business_name', 'ep.company_logo_url', 'ep.verification_status as employer_verification_status'] as const;
 
 export async function listOpenJobs({ page, limit, ...filters }: Pick<PublicJobsQuery, 'page' | 'limit'> & FeedFilters) {
   const base = feedJobs(filters);
@@ -118,7 +118,7 @@ export function salaryInsights(filters: { job_type?: string; city?: string }) {
     .where('salary_min', 'is not', null)
     .where('salary_max', 'is not', null);
   if (filters.job_type) query = query.where('job_type', '=', filters.job_type);
-  if (filters.city) query = query.where('city', 'ilike', `%${filters.city}%`);
+  if (filters.city) query = query.where(cityMatches(filters.city, 'jobs'));
   return query
     .select([
       sql<number | null>`round(avg((salary_min + salary_max) / 2))`.as('avg_salary'),

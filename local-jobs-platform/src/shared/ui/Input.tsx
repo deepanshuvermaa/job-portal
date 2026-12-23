@@ -7,10 +7,12 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
   error?: string;
   helperText?: string;
   icon?: React.ReactNode;
+  /** A control inside the right end of the box, such as a mic button (at most 44px wide). */
+  trailing?: React.ReactNode;
   fullWidth?: boolean;
 }
 
-export const Input: React.FC<InputProps> = ({ label, error, helperText, icon, fullWidth = true, className, id, ...props }) => (
+export const Input: React.FC<InputProps> = ({ label, error, helperText, icon, trailing, fullWidth = true, className, id, ...props }) => (
   <Field id={id} label={label} error={error} helperText={helperText} required={props.required} fullWidth={fullWidth}>
     {(field) => (
       <div className="relative">
@@ -23,9 +25,10 @@ export const Input: React.FC<InputProps> = ({ label, error, helperText, icon, fu
           id={field.id}
           aria-invalid={field.invalid || undefined}
           aria-describedby={field.describedBy}
-          className={cn('input-field min-h-[48px]', icon && 'pl-10', error && 'border-red-500 focus:ring-red-500', className)}
+          className={cn('input-field min-h-[48px]', icon && 'pl-10', trailing && 'pr-14', error && 'border-red-500 focus:ring-red-500', className)}
           {...props}
         />
+        {trailing && <div className="absolute right-1 top-1/2 -translate-y-1/2">{trailing}</div>}
       </div>
     )}
   </Field>

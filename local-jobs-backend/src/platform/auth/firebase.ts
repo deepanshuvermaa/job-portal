@@ -2,6 +2,7 @@
  * Firebase Admin, used only to verify phone-OTP ID tokens. With FIREBASE_AUTH_EMULATOR_HOST set
  * (never in production; config refuses to boot) it trusts the local emulator instead.
  */
+import { randomUUID } from 'node:crypto';
 import admin from 'firebase-admin';
 import { z } from 'zod';
 import { config } from '../config';
@@ -70,6 +71,31 @@ export async function verifyPhoneIdToken(idToken: string): Promise<VerifiedPhone
   const mobile = INDIAN_MOBILE.exec(decoded.phone_number);
   if (!mobile) throw new AppError('PHONE_NOT_SUPPORTED', 400, 'Only Indian mobile numbers (+91) can sign in');
   return { uid: decoded.uid, phone: mobile[1] };
+}
+
+/**
+ * The Firebase login id for this number, creating the login if there is none, for an account an admin opens on
+ * someone's behalf. It becomes the account id, the same id the person's own OTP sign-in would have made, so erasure
+ * later deletes the right login. Without Firebase (local development only: production refuses to boot without it)
+ * there is no login to match, so the id is random.
+ */
+export async function firebaseUidForPhone(phone10: string): Promise<string> {
+  if (!ready) return randomUUID();
+  const phoneNumber = `+91${phone10}`;
+  const auth = admin.auth();
+  const code = (err: unknown) => (err as { code?: string }).code;
+  try {
+    return (await auth.getUserByPhoneNumber(phoneNumber)).uid;
+  } catch (err) {
+    if (code(err) !== 'auth/user-not-found') throw err;
+  }
+  try {
+    return (await auth.createUser({ phoneNumber })).uid;
+  } catch (err) {
+    // Someone signed in with this number between the two calls.
+    if (code(err) !== 'auth/phone-number-already-exists') throw err;
+    return (await auth.getUserByPhoneNumber(phoneNumber)).uid;
+  }
 }
 
 /**

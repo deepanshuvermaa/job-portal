@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { api } from '../../services/api';
 import { updateEmployerProfile, updateWorkerProfile } from '../../services/profiles';
+import { uploadWorkerDocument } from '../../services/uploads';
 import { apiErrorMessage, apiFieldErrors } from '../../shared/lib/apiError';
 import { useI18n } from '../../shared/lib/i18n';
 import { employerDataKeys } from '../employer/api';
@@ -71,6 +72,15 @@ export function useRemoveVoiceIntro() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async () => (await api.delete('/api/workers/voice-intro')).data.data as { url: null },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: workerKeys.profile }),
+  });
+}
+
+/** The front of the Aadhaar card. It is stored privately and checked in the background; the profile then carries `id_check`. */
+export function useUploadIdPhoto() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (file: File) => uploadWorkerDocument('aadhaar_front', file),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: workerKeys.profile }),
   });
 }

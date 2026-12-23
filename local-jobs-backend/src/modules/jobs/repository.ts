@@ -1,6 +1,8 @@
 import { sql, type Insertable, type Updateable } from 'kysely';
 import { columnsOf, db, isRaised, type Executor } from '../../platform/db/db';
 import { AppError } from '../../platform/http/app-error';
+import { workTypesIn } from '../../domain/work-words';
+import { cityNames } from '../../domain/city-aliases';
 import type { Jobs } from '../../platform/db/database.types';
 import { offsetOf, type Pagination } from '../../platform/http/pagination';
 import { MODERATED_FIELDS } from './moderation';
@@ -212,6 +214,16 @@ export const employerInGoodStanding = (alias = 'j') => sql<boolean>`public.emplo
  */
 export const notExpired = (alias = 'j') => sql<boolean>`(${sql.ref(`${alias}.expiry_date`)} is null or ${sql.ref(`${alias}.expiry_date`)} > now())`;
 
+/**
+ * The job's city contains one of the names this city goes by, so "Bengaluru" also matches jobs posted in "Bangalore"
+ * (domain/city-aliases.ts). One ILIKE per name, OR-ed, so the trigram index on city still serves each of them.
+ */
+export const cityMatches = (city: string, alias = 'j') =>
+  sql<boolean>`(${sql.join(
+    cityNames(city).map(name => sql`${sql.ref(`${alias}.city`)} ilike ${`%${name}%`}`),
+    sql` or `,
+  )})`;
+
 /** The feed filters once the place is resolved: `geo` stands for lat/lng/radius_km. */
 export type FeedFilters = Omit<FeedFilterInput, 'lat' | 'lng' | 'radius_km'> & { geo?: GeoFilter };
 
@@ -221,18 +233,21 @@ export function feedJobs(filters: FeedFilters) {
   if (filters.keyword) {
     // `searchTerm` has already stripped % and _, so the term is matched literally.
     const pattern = `%${filters.keyword}%`;
+    // A search that names a kind of work in everyday words ("ड्राइवर की नौकरी", "chowkidar") also finds jobs of that type.
+    const types = workTypesIn(filters.keyword);
     query = query.where(eb =>
       eb.or([
         eb('j.title', 'ilike', pattern),
         eb('j.description', 'ilike', pattern),
         // skills_text() is the IMMUTABLE wrapper the trigram index is built on (migration 20261219000700).
         eb(sql<string>`skills_text(j.required_skills)`, 'ilike', pattern),
+        ...(types.length > 0 ? [eb('j.job_type', 'in', types)] : []),
       ]),
     );
   }
   // A resolved radius replaces the city-name match.
   if (filters.geo) query = query.where('j.id', 'in', nearbyJobIds(filters.geo));
-  else if (filters.city) query = query.where('j.city', 'ilike', `%${filters.city}%`);
+  else if (filters.city) query = query.where(cityMatches(filters.city));
   if (filters.category) query = query.where('j.job_type', '=', filters.category);
   if (filters.employment_type) query = query.where('j.employment_type', '=', filters.employment_type);
   if (filters.is_remote === 'true') query = query.where('j.is_remote', '=', true);
@@ -296,7 +311,9 @@ export async function recommendedFor(workerId: string, page: Pagination, filters
     ])
     // recommend_jobs() lists open jobs; one past expiry that the daily task has not closed yet is dropped here.
     .where(notExpired())
-    .orderBy('r.score', 'desc')
+    // The order recommend_jobs() pages in: good before close, then score plus the employer's trust points.
+    .orderBy(sql`r.score >= 70`, 'desc')
+    .orderBy(sql`r.score + public.employer_trust_points(j.employer_id)`, 'desc')
     .orderBy('j.created_at', 'desc')
     .orderBy('j.id')
     .execute();
@@ -324,6 +341,7 @@ function rankedWithin(workerId: string, filters: FeedFilters, page: Pagination) 
       'j.id as job_id',
       'j.created_at',
       sql<number>`(public.match_score(j, wp)).score`.as('score'),
+      sql<number>`public.employer_trust_points(j.employer_id)`.as('trust'),
       sql<number | null>`case when wp.latitude is not null and j.latitude is not null
         then public.geo_distance_km(wp.latitude::float8, wp.longitude::float8, j.latitude::float8, j.longitude::float8) end`.as('distance_km'),
     ]);
@@ -331,7 +349,8 @@ function rankedWithin(workerId: string, filters: FeedFilters, page: Pagination) 
     .selectFrom(scored.as('s'))
     .select(['s.job_id', 's.score', 's.distance_km', sql<number>`count(*) over ()`.as('total')])
     .where('s.score', '>=', 50)
-    .orderBy('s.score', 'desc')
+    .orderBy(sql`s.score >= 70`, 'desc')
+    .orderBy(sql`s.score + s.trust`, 'desc')
     .orderBy('s.created_at', 'desc')
     .orderBy('s.job_id')
     .limit(page.limit)

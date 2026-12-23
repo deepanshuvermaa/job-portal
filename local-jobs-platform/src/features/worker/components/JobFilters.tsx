@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Search, SlidersHorizontal } from 'lucide-react';
-import { Button, Card, Chip, Input, Select } from '../../../shared/ui';
+import { Button, Card, Chip, Input, Select, VoiceSearchButton } from '../../../shared/ui';
 import { useI18n } from '../../../shared/lib/i18n';
 import CityAutocomplete from '../../../components/shared/CityAutocomplete';
 import { JOB_CATEGORIES, QUALIFICATION_OPTIONS, WORK_TYPES } from '../../../utils/constants';
@@ -50,6 +50,7 @@ export const JobFilters: React.FC<JobFiltersProps> = ({ initial = {}, showKeywor
             placeholder={t('jobSearch.keywordPlaceholder')}
             value={draft.keyword ?? ''}
             onChange={(e) => set({ keyword: e.target.value })}
+            trailing={<VoiceSearchButton lang={lang} label={t('jobSearch.speak')} onText={(keyword) => set({ keyword })} />}
           />
         )}
         <div className="grid gap-4 sm:grid-cols-2">

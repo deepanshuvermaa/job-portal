@@ -71,11 +71,11 @@ describe('worker profile completion fields', () => {
 
   it('returns completion with the profile and with every save', async () => {
     const before = await as('worker').get('/api/workers/profile');
-    expect(before.body.data.completion).toEqual({ percent: 75, missing: ['shift', 'languages', 'locality', 'voice_intro'] });
+    expect(before.body.data.completion).toEqual({ percent: 80, missing: ['shift', 'languages', 'locality', 'voice_intro'] });
     const saved = await save({ shift: 'day', languages: ['hi'] });
-    expect(saved.body.data.completion).toEqual({ percent: 85, missing: ['locality', 'voice_intro'] });
+    expect(saved.body.data.completion).toEqual({ percent: 90, missing: ['locality', 'voice_intro'] });
     const sparse = await as('otherWorker').get('/api/workers/profile');
-    expect(sparse.body.data.completion).toEqual({ percent: 55, missing: ['photo', 'joining', 'shift', 'languages', 'locality', 'voice_intro'] });
+    expect(sparse.body.data.completion).toEqual({ percent: 50, missing: ['photo', 'joining', 'shift', 'languages', 'locality', 'id_document', 'voice_intro'] });
   });
 });
 

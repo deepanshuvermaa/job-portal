@@ -1,12 +1,13 @@
 import type { Request, RequestHandler } from 'express';
 import type { Role } from '../../domain/constants';
 import { AppError } from '../http/app-error';
-import { bearerToken, verifyAccessToken } from './tokens';
+import { bearerToken, verifyAccessToken, type SignInMethod } from './tokens';
 import { getUserStatus } from './user-status';
 
 export interface AuthUser {
   userId: string;
   role: Role;
+  via?: SignInMethod;
 }
 
 declare global {
@@ -25,7 +26,7 @@ async function resolveUser(req: Request): Promise<AuthUser> {
   const status = await getUserStatus(claims.userId);
   if (!status || status.isDeleted) throw AppError.unauthorized();
   if (!status.isActive) throw new AppError('ACCOUNT_SUSPENDED', 403, 'This account is suspended');
-  return { userId: status.id, role: status.role };
+  return { userId: status.id, role: status.role, via: claims.via };
 }
 
 export const authenticate: RequestHandler = (req, _res, next) => {

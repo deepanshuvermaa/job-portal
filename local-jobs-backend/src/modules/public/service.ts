@@ -29,7 +29,7 @@ interface BadgeColumns {
 }
 
 /** Public job cards carry an employer badge, never the employer's id or contact details. */
-function badge<T extends BadgeColumns>(row: T) {
+export function badge<T extends BadgeColumns>(row: T) {
   const { employer_id: _id, business_name, company_logo_url, employer_verification_status, ...job } = row;
   const employer =
     business_name === null

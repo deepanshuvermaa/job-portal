@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import { currentUser } from '../../platform/auth/authenticate';
 import { created, ok } from '../../platform/http/respond';
-import type { RefreshBody, RegisterEmployerBody, RegisterWorkerBody, VerifyBody } from './schemas';
+import type { PasswordLoginBody, RefreshBody, RegisterEmployerBody, RegisterWorkerBody, SetPasswordBody, VerifyBody } from './schemas';
 import * as service from './service';
 
 export async function verify(req: Request<object, unknown, VerifyBody>, res: Response): Promise<void> {
@@ -31,6 +31,17 @@ export async function logout(req: Request, res: Response): Promise<void> {
   res.status(204).end();
 }
 
+export async function passwordLogin(req: Request<object, unknown, PasswordLoginBody>, res: Response): Promise<void> {
+  ok(res, await service.passwordLogin(req.body));
+}
+
+/** Answers with fresh tokens: every other session has just ended, this one carries on. */
+export async function setPassword(req: Request<object, unknown, SetPasswordBody>, res: Response): Promise<void> {
+  const { userId, via } = currentUser(req);
+  ok(res, { tokens: await service.setOwnPassword(userId, req.body, via) });
+}
+
 export async function me(req: Request, res: Response): Promise<void> {
-  ok(res, await service.me(currentUser(req).userId));
+  const { userId, via } = currentUser(req);
+  ok(res, await service.me(userId, via));
 }

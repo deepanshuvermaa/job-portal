@@ -1,6 +1,6 @@
 # LocalJobs app
 
-React 19 + Vite 7 + Tailwind 3 PWA. It holds the frozen landing page and the signed-in app for workers, employers and admins.
+React 19 + Vite 7 + Tailwind 3 PWA. It holds the public site (landing page, city and work listing pages, public job pages) and the signed-in app for workers, employers and admins.
 
 ## Run
 
@@ -14,7 +14,7 @@ npm run dev
 |---|---|
 | `VITE_API_URL` | Optional. Leave it unset in production: the API is served from the app's own origin (`/api`). Set it only to point a build at an API on another origin. `vite dev` defaults to `http://localhost:5000`. |
 | `VITE_BASE_PATH` | Path the app is served under. Default `/`, which is right on Railway. |
-| `VITE_SITE_URL` | The public address, for example `https://example.com`. A production build fails without it. It fills the canonical and `og:` tags, and generates `sitemap.xml` and `robots.txt`. |
+| `VITE_SITE_URL` | The public address, for example `https://example.com`. A production build fails without it. It fills the site address in `index.html` (`og:image`, structured data). The API serves `robots.txt`, the sitemaps and each public page's canonical. |
 | `VITE_FIREBASE_*` | Optional overrides of the Firebase web config, for example a `demo-*` project with the emulator. |
 | `VITE_FIREBASE_AUTH_EMULATOR_HOST` | Dev and test builds only: use the Firebase Auth emulator. |
 
@@ -47,7 +47,7 @@ E2E_FIREBASE_EMULATOR=1 npx playwright test --project=auth        # real OTP flo
 npx playwright test -c playwright.screens.config.ts               # auth screenshots (EN/HI, 390 and 1440)
 ```
 
-**Landing page guard.** The landing page is frozen. Before merging anything that touches shared CSS, Tailwind or the build:
+**Landing pixel diff (optional).** For a refactor that must not change how the landing page looks, compare screenshots of a build before and after:
 
 ```bash
 node scripts/landing-guard.mjs shoot dist <outDir> 3 /   # the base path the dist was built with

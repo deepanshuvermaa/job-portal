@@ -22,7 +22,8 @@ export interface AdminStats {
 /** What the signed-in admin's role may do; the server enforces the same list (modules/admin/permissions.ts). */
 export type AdminPermission =
   | 'dashboard.view' | 'queues.view' | 'verification.decide' | 'jobs.moderate' | 'reports.handle'
-  | 'reviews.moderate' | 'users.view' | 'users.ban' | 'users.delete' | 'audit.view' | 'billing.manage';
+  | 'reviews.moderate' | 'users.view' | 'users.ban' | 'users.delete' | 'users.credentials' | 'audit.view' | 'billing.manage'
+  | 'admins.manage';
 
 export interface AdminJob {
   id: string;
@@ -88,7 +89,7 @@ export function useAdminJobs(filters: { city?: string; status?: string; id?: str
   });
 }
 
-export function useAdminMutation<V>(fn: (vars: V) => Promise<unknown>) {
+export function useAdminMutation<V, R = unknown>(fn: (vars: V) => Promise<R>) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: fn,

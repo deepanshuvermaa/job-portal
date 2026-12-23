@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, Flag, RefreshCw, ShieldCheck } from 'lucide-react';
 import { StatusBadge } from '../../../shared/ui';
+import { cn } from '../../../shared/lib/cn';
 import { useI18n } from '../../../shared/lib/i18n';
 import type { QueueItemMap, QueueName } from '../queues.api';
 import { HoldReasons } from './HoldReasons';
@@ -36,16 +37,17 @@ const EmployerBody: React.FC<{ item: QueueItemMap['employer_verification'] }> = 
 
 const WorkerBody: React.FC<{ item: QueueItemMap['worker_id_check'] }> = ({ item }) => {
   const { t } = useI18n();
+  const problem = Boolean(item.id_check && item.id_check !== 'passed');
   return (
     <>
       <p className="text-lg font-semibold text-gray-900">{item.full_name}</p>
-      <p className="mt-1 text-base text-gray-700"><Place city={item.city} state={item.state} /> · {item.phone}</p>
-      <p className="inline-flex items-center gap-1.5 text-base text-gray-700">
-        <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-        {item.aadhaar_last4 ? t('adminQueues.aadhaarLast4', { value: item.aadhaar_last4 }) : t('adminQueues.notGiven')}
-        {' · '}
-        {item.ocr_verified ? t('adminQueues.aadhaarMatched') : t('adminQueues.aadhaarNotMatched')}
+      {item.aadhaar_name && <p className="text-base text-gray-700">{t('adminQueues.idName', { name: item.aadhaar_name })}</p>}
+      <p className={cn('mt-1 inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-base font-medium', problem ? 'bg-amber-50 text-amber-900' : 'bg-gray-100 text-gray-800')}>
+        {problem ? <AlertTriangle className="h-4 w-4" aria-hidden="true" /> : <ShieldCheck className="h-4 w-4" aria-hidden="true" />}
+        {t(`adminQueues.idCheck.${item.id_check ?? 'none'}`)}
       </p>
+      <p className="mt-1 text-base text-gray-700"><Place city={item.city} state={item.state} /> · {item.phone}</p>
+      {item.aadhaar_last4 && <p className="text-base text-gray-700">{t('adminQueues.aadhaarLast4', { value: item.aadhaar_last4 })}</p>}
       <WorkerDocuments worker={item} />
       <Link to={`/admin/users/${item.user_id}`} className={LINK}>{t('adminQueues.openUser')}</Link>
     </>

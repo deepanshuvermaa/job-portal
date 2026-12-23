@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarDays, ChevronRight, Coins, Flag, LogOut, Pencil, ShieldCheck } from 'lucide-react';
+import { CalendarDays, ChevronRight, Coins, Flag, KeyRound, LogOut, Pencil, ShieldCheck } from 'lucide-react';
 import { useI18n } from '../../../shared/lib/i18n';
 
 const ROWS = [
@@ -8,6 +8,7 @@ const ROWS = [
   { to: '/employer/interviews', key: 'employerProfile.menuInterviews', icon: CalendarDays },
   { to: '/reports', key: 'employerProfile.menuReports', icon: Flag },
   { to: '/employer/profile/edit', key: 'employerProfile.menuEdit', icon: Pencil },
+  { to: '/account/password', key: 'accountPassword.menuLabel', icon: KeyRound },
   { to: '/account', key: 'account.menuLabel', icon: ShieldCheck },
 ] as const;
 

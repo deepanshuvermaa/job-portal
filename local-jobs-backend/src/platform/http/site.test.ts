@@ -177,6 +177,30 @@ describe('mountSite', () => {
     expect((await request(a).get('/api/billing/status')).status).toBe(429);
   });
 
+  it('puts `pages` ahead of the files and the shell, for GET and HEAD on site paths only', async () => {
+    let given = '';
+    const a = express();
+    mountSite(a, {
+      dir,
+      pages: (shell) => {
+        given = shell;
+        return (_req, res) => {
+          res.status(404).send('rendered');
+        };
+      },
+    });
+    a.use(notFoundHandler);
+    a.use(errorHandler);
+    // The shell is read once, at mount.
+    expect(given).toBe(SHELL);
+    const page = await request(a).get('/sw.js');
+    expect([page.status, page.text]).toEqual([404, 'rendered']);
+    expect(page.headers['content-security-policy']).toBe(SITE_CSP);
+    expect((await request(a).head('/jobs-in-pune')).status).toBe(404);
+    expect((await request(a).post('/jobs-in-pune')).body.code).toBe('NOT_FOUND');
+    expect((await request(a).get('/api/nope')).body).toEqual({ success: false, error: 'Route not found', code: 'NOT_FOUND' });
+  });
+
   it('serves only the www redirect when there is no built site', async () => {
     const a = siteApp({ dir: emptyDir, siteHost: 'example.com' });
     expect((await request(a).get('/').set('Host', 'www.example.com')).status).toBe(308);

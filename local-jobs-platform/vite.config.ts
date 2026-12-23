@@ -48,7 +48,6 @@ export default defineConfig(({ command, mode }) => {
         siteUrl: env.VITE_SITE_URL,
         base,
         production: productionBuild,
-        robotsTemplate: readFileSync(join(__dirname, 'build/robots.template.txt'), 'utf8'),
       }),
     ],
     worker: {

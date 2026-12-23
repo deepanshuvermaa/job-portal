@@ -69,7 +69,7 @@ Follow `local-jobs-backend/db/ops/MIGRATE_FROM_SUPABASE.md`.
 ## 4. Third-party accounts
 
 - [ ] **Razorpay (not needed to launch).** The platform starts with employer payments switched off and everything free. Do this the day you decide to charge:
-  - Razorpay will only activate live mode after it has checked your public website. The Terms, Privacy, Refund and Cancellation, Grievance and Contact us pages are public at `/terms`, `/privacy`, `/refund-policy`, `/grievance` and `/contact`, and are linked from each other and from Account. Fill in their `[PLACEHOLDERS]` first (§5). Start this early: KYC and the website review take days, and the free period is the time to do it. Razorpay usually also wants the policy links on the home page. The landing page is frozen, so adding a footer link row there is your call.
+  - Razorpay will only activate live mode after it has checked your public website. The Terms, Privacy, Refund and Cancellation, Grievance and Contact us pages are public at `/terms`, `/privacy`, `/refund-policy`, `/grievance` and `/contact`, and are linked from each other and from Account. Fill in their `[PLACEHOLDERS]` first (§5). Start this early: KYC and the website review take days, and the free period is the time to do it. Razorpay usually also wants the policy links on the home page; its footer links to all five.
   - live keys `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` on `app`;
   - webhook URL `https://<domain>/api/payments/webhook`, events `payment.captured`, `payment.failed`, `order.paid` and `subscription.charged`, with its secret as `RAZORPAY_WEBHOOK_SECRET`;
   - then switch employer payments on in the admin console (Payments), and make **one real low-amount purchase** and check the credits, the ledger and the invoice PDF.
@@ -94,9 +94,8 @@ Follow `local-jobs-backend/db/ops/MIGRATE_FROM_SUPABASE.md`.
 - [ ] **Sentry (optional, recommended).** Create two projects, `localjobs-api` and `localjobs-web`.
   - Set `SENTRY_DSN` and `VITE_SENTRY_DSN` on `app`.
   - Reports carry no phone numbers, cookies or request data.
-- [ ] **Analytics in `index.html`.** The landing page loads Google Analytics with `G-XXXXXXXXXX` and a Facebook Pixel with `YOUR_PIXEL_ID`, both placeholders.
-  - Either put in real IDs and add a consent line, or remove both scripts.
-  - `index.html` was frozen in this run, so this edit is yours.
+- [ ] **Analytics in `index.html`.** It loads the Pulse tracker (pageviews, page changes inside the app and Core Web Vitals; `/admin/*` is excluded). The old Google Analytics and Facebook Pixel placeholders are gone.
+  - If you add another tracker, add a consent line with it.
   - The commented-out chat widget at the end of `index.html` (from a separate Railway service, `rag-anything-production.up.railway.app`) is switched off. The app's content policy would block it if it were switched on.
 
 ## 5. Business and legal

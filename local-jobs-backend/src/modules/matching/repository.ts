@@ -22,7 +22,9 @@ export async function suggestedWorkers(jobId: string, employerId: string, page: 
       sql<boolean>`cu.id is not null and cu.revoked_at is null`.as('unlocked'),
       'r.total as total_matches',
     ])
-    .orderBy('r.score', 'desc')
+    // The order recommend_workers() pages in: good before close, then score plus the worker's trust points.
+    .orderBy(sql`r.score >= 70`, 'desc')
+    .orderBy(sql`r.score + public.worker_trust_points(wp)`, 'desc')
     .orderBy('wp.user_id')
     .execute();
   return { rows, total: rows[0]?.total_matches ?? 0 };

@@ -27,5 +27,7 @@ export function usePeopleActions() {
       api.put(`${user(userId)}/unlocks/${unlockId}/revoke`, { ...body(why), refund_credit: refund })),
     reinstateUnlock: useAdminMutation(({ userId, unlockId }: { userId: string; unlockId: string }) => api.put(`${user(userId)}/unlocks/${unlockId}/reinstate`, {})),
     addNote: useAdminMutation(({ userId, note }: { userId: string; note: string }) => api.post(`${user(userId)}/notes`, { note })),
+    setPassword: useAdminMutation(({ userId, password }: { userId: string; password: string }) => api.put(`${user(userId)}/password`, { password })),
+    signOutEverywhere: useAdminMutation(({ userId }: { userId: string }) => api.post(`${user(userId)}/sessions/revoke`, {})),
   };
 }

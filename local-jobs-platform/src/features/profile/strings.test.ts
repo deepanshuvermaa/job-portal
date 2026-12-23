@@ -4,7 +4,7 @@ import hi from './strings.hi';
 
 /** The keys backend/src/domain/profile-completion.ts can put in `missing`. */
 const SERVER_KEYS = [
-  'photo', 'skills', 'experience', 'minimum_salary', 'joining', 'shift', 'languages', 'locality', 'voice_intro', 'city', 'full_name',
+  'photo', 'skills', 'experience', 'minimum_salary', 'joining', 'shift', 'languages', 'locality', 'id_document', 'voice_intro', 'city', 'full_name',
   'address', 'pincode', 'gst_number', 'pan_number', 'business_proof', 'logo', 'description', 'business_type', 'business_name',
 ];
 

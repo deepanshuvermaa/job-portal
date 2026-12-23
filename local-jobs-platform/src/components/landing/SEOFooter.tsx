@@ -1,93 +1,142 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Briefcase } from 'lucide-react';
+import { cn } from '../../shared/lib/cn';
+import { CityArt } from '../../features/cities/CityArtImage';
+import { fill, kindJobs, kindName, useLandingStrings } from '../../features/landing/strings';
+import { listingPath } from '../../features/seo/paths';
+import { ART_STRIP_CITIES, FEATURED_CITIES, MORE_CITIES, POPULAR_SEARCHES } from '../../features/seo/places';
+import { JOB_CATEGORIES } from '../../utils/constants';
+import type { Language } from '../../types';
 
-const footerLinkClass = 'text-sm text-gray-400 hover:text-white cursor-pointer transition-colors no-underline';
+interface SEOFooterProps {
+  /** On a city's pages: that city's picture opens the footer instead of the strip of cities. */
+  city?: { slug: string; name: string };
+}
 
-const footerColumns: { title: string; links: { label: string; to: string }[] }[] = [
-  {
-    title: 'Popular Cities',
-    links: [
-      'Delhi', 'Mumbai', 'Bangalore', 'Hyderabad', 'Chennai',
-      'Kolkata', 'Pune', 'Jaipur', 'Lucknow', 'Ahmedabad',
-    ].map((city) => ({ label: city, to: `/jobs?city=${encodeURIComponent(city)}` })),
-  },
-  {
-    title: 'Job Categories',
-    links: [
-      { label: 'Delivery Jobs', to: '/jobs?category=delivery' },
-      { label: 'Driver Jobs', to: '/jobs?category=driver' },
-      { label: 'Helper Jobs', to: '/jobs?category=helper' },
-      { label: 'Mechanic Jobs', to: '/jobs?category=mechanic' },
-      { label: 'Cook Jobs', to: '/jobs?category=cook' },
-      { label: 'Security Guard Jobs', to: '/jobs?category=security' },
-      { label: 'Sales Jobs', to: '/jobs?category=sales' },
-      { label: 'Electrician Jobs', to: '/jobs?category=electrician' },
-    ],
-  },
-  {
-    title: 'For Workers',
-    links: [
-      { label: 'Find Jobs', to: '/jobs' },
-      { label: 'Create Profile', to: '/auth/phone' },
-      { label: 'Job Alerts', to: '/auth/phone?next=%2Fworker%2Fjob-alerts' },
-      { label: 'Salary Guide', to: '/jobs' },
-    ],
-  },
-  {
-    title: 'For Employers',
-    links: [
-      { label: 'Post a Job', to: '/auth/phone?redirect=%2Femployer%2Fpost-job' },
-      { label: 'Browse Workers', to: '/auth/phone?redirect=%2Femployer%2Fbrowse-workers' },
-      { label: 'Pricing', to: '/pricing' },
-      { label: 'Templates', to: '/auth/phone?redirect=%2Femployer%2Ftemplates' },
-    ],
-  },
-];
+interface FooterLink {
+  label: string;
+  to: string;
+}
 
-export const SEOFooter: React.FC = () => {
+const LINK = 'flex min-h-[44px] items-center text-base text-gray-300 underline-offset-4 hover:text-white hover:underline';
+
+const LinkGroup: React.FC<{ title: string; links: FooterLink[]; twoColumns?: boolean }> = ({ title, links, twoColumns }) => (
+  <div>
+    <h2 className="mb-3 text-base font-semibold text-white">{title}</h2>
+    <ul className={twoColumns ? 'grid grid-cols-2 gap-x-4' : undefined}>
+      {links.map((link) => (
+        <li key={link.to} className="min-w-0">
+          <Link to={link.to} className={LINK}>
+            {link.label}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  </div>
+);
+
+/** One wide picture of the page's city, captioned with a link to all its jobs. */
+const CityBanner: React.FC<{ lang: Language; city: { slug: string; name: string }; caption: string }> = ({ lang, city, caption }) => (
+  <Link to={listingPath(lang, { city: city.slug })} className="group relative block aspect-[16/9] overflow-hidden sm:aspect-[21/9] lg:aspect-[3/1]">
+    <CityArt city={city.slug} sizes="100vw" className="transition-transform duration-500 group-hover:scale-[1.02]" />
+    <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-gray-950/90 to-transparent px-4 pb-4 pt-16 sm:px-6">
+      <span className="mx-auto block max-w-6xl text-xl font-semibold text-white sm:text-2xl">{caption}</span>
+    </span>
+  </Link>
+);
+
+/** Pictures of more cities; a swipeable row on phones. Each opens that city's jobs. */
+const ArtStrip: React.FC<{ lang: Language; title: string }> = ({ lang, title }) => (
+  <div className="mx-auto max-w-6xl px-4 pt-12 sm:px-6">
+    <h2 className="mb-4 text-base font-semibold text-white">{title}</h2>
+    <ul className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 lg:grid-cols-6">
+      {ART_STRIP_CITIES.map((place, i) => (
+        // Full rows only: all of them in the phone's swipe row, 2 rows of 4 on tablets, 1 row of 6 on desktops.
+        <li key={place.slug} className={cn('w-40 shrink-0 snap-start sm:w-auto', i >= 8 ? 'sm:hidden' : i >= 6 && 'lg:hidden')}>
+          <Link to={listingPath(lang, { city: place.slug })} className="group block overflow-hidden rounded-xl bg-gray-800 no-underline">
+            <span className="block aspect-[4/3] overflow-hidden">
+              <CityArt city={place.slug} sizes="(min-width: 1024px) 180px, 160px" decorative className="transition-transform duration-500 group-hover:scale-105" />
+            </span>
+            <span className="block truncate px-3 py-2 text-base font-semibold text-gray-100">{place[lang]}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  </div>
+);
+
+/**
+ * The public site's footer: city pictures, then link clusters to the city and work pages (what Job Hai–style
+ * search pages live on), the job seeker and employer entry points and the policy pages.
+ */
+export const SEOFooter: React.FC<SEOFooterProps> = ({ city }) => {
+  const { s, lang: current } = useLandingStrings();
+  const f = s.footer;
+  const cities = [...FEATURED_CITIES, ...MORE_CITIES].map((place) => ({
+    label: place[current],
+    to: listingPath(current, { city: place.slug }),
+  }));
+  const kinds = [...JOB_CATEGORIES.map((c) => c.value as string), 'part-time', 'fresher'].map((kind) => ({
+    label: kindJobs(s, current, kind),
+    to: listingPath(current, { kind }),
+  }));
+  const popular = POPULAR_SEARCHES.map(({ kind, city: place }) => ({
+    label: fill(s.kinds.categoryJobsInCity, { category: kindName(current, kind), city: place[current] }),
+    to: listingPath(current, { kind, city: place.slug }),
+  }));
+  const seekers: FooterLink[] = [
+    { label: f.findJobs, to: '/jobs' },
+    { label: f.createProfile, to: '/auth/phone?intent=worker' },
+    { label: f.jobAlerts, to: '/auth/phone?intent=worker&next=%2Fworker%2Fjob-alerts' },
+  ];
+  const employers: FooterLink[] = [
+    { label: f.postJob, to: '/auth/phone?intent=employer&next=%2Femployer%2Fpost-job' },
+    { label: f.findWorkers, to: '/auth/phone?intent=employer&next=%2Femployer%2Fbrowse-workers' },
+    { label: f.pricing, to: '/pricing' },
+  ];
+  const company: FooterLink[] = [
+    { label: f.contact, to: '/contact' },
+    { label: f.terms, to: '/terms' },
+    { label: f.privacy, to: '/privacy' },
+    { label: f.refund, to: '/refund-policy' },
+    { label: f.grievance, to: '/grievance' },
+  ];
+
   return (
-    <footer className="bg-gray-900 text-gray-300 pt-12 sm:pt-16 pb-8 px-4 sm:px-6">
-      <div className="max-w-5xl mx-auto">
-        {/* Top section */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-10">
-          {footerColumns.map(({ title, links }) => (
-            <div key={title}>
-              <h4 className="text-base font-bold text-white mb-4">{title}</h4>
-              <ul className="space-y-2">
-                {links.map((link) => (
-                  <li key={link.label}>
-                    <Link to={link.to} className={footerLinkClass}>
-                      {link.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-
-        {/* Divider */}
-        <div className="border-t border-gray-800 pt-8">
-          <div className="flex flex-col md:flex-row justify-between items-center gap-6">
-            <div className="flex items-center gap-3">
-              <Briefcase className="w-7 h-7 text-blue-400" />
-              <span className="text-2xl font-bold text-white">LocalJobs</span>
-            </div>
-            <div className="text-center md:text-right">
-              <p className="text-lg text-gray-400">
-                स्थानीय कामगारों को स्थानीय नौकरियों से जोड़ना
-              </p>
-              <p className="text-base text-gray-500 mt-1">
-                Connecting local workers with local jobs
-              </p>
-              <p className="text-sm text-gray-600 mt-3">&copy; 2026 LocalJobs. All rights reserved.</p>
-              <div className="flex justify-center md:justify-end gap-4 mt-2 text-sm text-gray-400">
-                <Link to="/refund-policy" className="hover:text-white no-underline">Refund</Link>
-                <Link to="/grievance" className="hover:text-white no-underline">Grievance</Link>
-              </div>
-            </div>
+    <footer lang={current} className="bg-gray-950 text-gray-300">
+      {city ? (
+        <CityBanner lang={current} city={city} caption={fill(f.cityBanner, { city: city.name })} />
+      ) : (
+        <ArtStrip lang={current} title={f.artTitle} />
+      )}
+      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+          <LinkGroup title={f.byCity} links={cities} twoColumns />
+          <LinkGroup title={f.byWork} links={kinds} twoColumns />
+          <LinkGroup title={f.popular} links={popular} />
+          <div className="grid gap-8">
+            <LinkGroup title={f.seekers} links={seekers} />
+            <LinkGroup title={f.employers} links={employers} />
           </div>
+        </div>
+        <div className="mt-12 flex flex-col gap-6 border-t border-gray-800 pt-8 md:flex-row md:items-start md:justify-between">
+          <div>
+            <p className="flex items-center gap-2 text-xl font-semibold text-white">
+              <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" width={28} height={28} className="h-7 w-7" loading="lazy" />
+              LocalJobs
+            </p>
+            <p className="mt-2 text-base text-gray-400">{f.tagline}</p>
+            <p className="mt-1 text-base text-gray-400">{fill(f.copyright, { year: new Date().getFullYear() })}</p>
+          </div>
+          <ul className="flex flex-wrap gap-x-5 gap-y-1">
+            {company.map((link) => (
+              <li key={link.to}>
+                <Link to={link.to} className={LINK}>
+                  {link.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </footer>

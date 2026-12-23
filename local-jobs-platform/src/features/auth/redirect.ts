@@ -36,7 +36,7 @@ export function safeNext(raw: string | null | undefined): string | null {
 
 /**
  * Reads the post-login destination from the query string. `next` wins over the legacy
- * `redirect` alias (the frozen landing page links with `?redirect=`); both are validated.
+ * `redirect` alias (the old landing page linked with `?redirect=`, and those links are still shared); both are validated.
  */
 export function nextFromSearch(params: URLSearchParams): string | null {
   const next = params.get('next');

@@ -7,10 +7,10 @@ import { FREE_LAUNCH, openAs, PAID_BILLING, type Role } from './a11y.fixtures';
 /** Findings are written here (one JSON per route and language) so before/after runs can be compared. */
 const OUT = process.env.A11Y_OUT ?? 'test-results/screenshots/w2e-2/axe';
 
-/** Every in-app route, as the role that can open it. The landing page is frozen and not audited here. */
+/** Every in-app route, as the role that can open it, plus the landing page and a city page. */
 const ROUTES: [Role | null, string][] = [
   [null, '/auth/phone'], [null, '/auth/role-select'], [null, '/terms'], [null, '/privacy'], [null, '/refund-policy'], [null, '/grievance'], [null, '/contact'], [null, '/pricing'],
-  [null, '/jobs'], [null, '/employer/signup'], [null, '/employer/verification-pending'], [null, '/worker/signup'], [null, '/admin/login'], [null, '/no-such-page'],
+  [null, '/'], [null, '/jobs'], [null, '/jobs-in-indore'], [null, '/employer/signup'], [null, '/employer/verification-pending'], [null, '/worker/signup'], [null, '/admin/login'], [null, '/no-such-page'],
   ['worker', '/worker/dashboard'], ['worker', '/worker/profile/edit'], ['worker', '/worker/jobs'], ['worker', '/worker/jobs/job-1'],
   ['worker', '/worker/applications'], ['worker', '/worker/saved-jobs'], ['worker', '/worker/job-alerts'], ['worker', '/worker/employers/e-2'],
   ['employer', '/employer/dashboard'], ['employer', '/employer/profile'], ['employer', '/employer/profile/edit'], ['employer', '/employer/jobs'],
@@ -23,7 +23,7 @@ const ROUTES: [Role | null, string][] = [
   ['worker', '/report/job/job-1'], ['worker', '/report/user/e-9'],
 ];
 
-const slug = (path: string) => path.replace(/^\//, '').replace(/[^\w]+/g, '-');
+const slug = (path: string) => path.replace(/^\//, '').replace(/[^\w]+/g, '-') || 'home';
 
 /** Runs both audits, records the raw findings, and asserts there are none. */
 async function audit(page: Page, language: string, name: string, path: string) {

@@ -3,9 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { getTranslation } from '../utils/translations';
 import { sourceFiles } from './sourceFiles';
 
-/** Frozen, pixel-guarded files that are out of scope for the in-app copy rules (CLAUDE: landing is production). */
-const FROZEN = [/^pages\/LandingPage\.tsx$/, /^components\/landing\//];
-
 /** Text-bearing props: a string literal here is copy the user reads or a screen reader announces. */
 const COPY_PROPS = new Set(['placeholder', 'title', 'alt', 'aria-label', 'label', 'helperText', 'description', 'confirmLabel', 'cancelLabel']);
 
@@ -40,7 +37,6 @@ describe('hard-coded copy', () => {
   it('has no text literals in JSX; every user-facing string comes from a strings file', () => {
     expect(sourceFiles(['.tsx']).length).toBeGreaterThan(50); // the glob found the app
     const offenders = sourceFiles(['.tsx'])
-      .filter(([path]) => !FROZEN.some((re) => re.test(path)))
       .flatMap(([path, text]) => literalsIn(path, text).map((literal) => `${path}: ${literal}`));
     expect(offenders).toEqual([]);
   });

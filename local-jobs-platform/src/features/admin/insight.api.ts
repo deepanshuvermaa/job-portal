@@ -154,12 +154,15 @@ export interface AuditEntry {
 /** Under two characters the server refuses the search, so it is not sent. */
 export const MIN_SEARCH_LENGTH = 2;
 
-export function useUserSearch(term: string, includeDeleted: boolean) {
+export type UserRoleFilter = 'worker' | 'employer' | 'admin';
+
+/** Everyone, newest first, when there is no search term; a term of one character is too broad to send. */
+export function useUserSearch(term: string, includeDeleted: boolean, role?: UserRoleFilter) {
   return useInfiniteQuery({
-    queryKey: [...adminKeys.all, 'users', term, includeDeleted] as const,
-    enabled: term.length >= MIN_SEARCH_LENGTH,
+    queryKey: [...adminKeys.all, 'users', term, includeDeleted, role ?? 'all'] as const,
+    enabled: term.length === 0 || term.length >= MIN_SEARCH_LENGTH,
     initialPageParam: 1,
-    queryFn: async ({ pageParam }) => unwrap<UserHit[]>(await api.get('/api/admin/users', { params: { q: term, include_deleted: includeDeleted || undefined, page: pageParam, limit: ADMIN_PAGE_SIZE } })),
+    queryFn: async ({ pageParam }) => unwrap<UserHit[]>(await api.get('/api/admin/users', { params: { q: term || undefined, include_deleted: includeDeleted || undefined, role, page: pageParam, limit: ADMIN_PAGE_SIZE } })),
     getNextPageParam: (last, pages) => (last.length === ADMIN_PAGE_SIZE ? pages.length + 1 : undefined),
   });
 }

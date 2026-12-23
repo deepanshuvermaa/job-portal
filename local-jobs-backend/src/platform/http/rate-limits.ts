@@ -18,15 +18,18 @@ export const UPLOADS_PER_15_MIN = 20;
 export const UPLOAD_PATHS = ['/api/workers/upload-document', '/api/employers/upload-document', '/api/workers/voice-intro'];
 
 /** The sign-in routes. Their limits run after the JSON parser, because the key comes from the body. */
-export const AUTH_PATHS = ['/api/firebase-auth/verify', '/api/firebase-auth/register'];
+export const AUTH_PATHS = ['/api/firebase-auth/verify', '/api/firebase-auth/register', '/api/auth/password/login'];
 
 /**
- * The person a sign-in is for: the phone in the Firebase ID token, else its uid, else the IP. The token is only
- * decoded here, not verified: a forged token buys a fresh bucket but still fails verification in the route, and
- * the per-IP ceiling bounds how many buckets one address can open.
+ * The person a sign-in is for: the phone typed for a password sign-in, else the phone in the Firebase ID token,
+ * else its uid, else the IP. Both ways in for one number share a bucket. The token is only decoded here, not
+ * verified: a forged token buys a fresh bucket but still fails verification in the route, and the per-IP ceiling
+ * bounds how many buckets one address can open.
  */
 export function signInKey(req: Request): string {
-  const token: unknown = (req.body as { firebaseToken?: unknown } | undefined)?.firebaseToken;
+  const body = req.body as { firebaseToken?: unknown; phone?: unknown } | undefined;
+  if (typeof body?.phone === 'string' && /^\d{10}$/.test(body.phone.trim())) return `phone:${body.phone.trim()}`;
+  const token: unknown = body?.firebaseToken;
   if (typeof token === 'string') {
     const claims = jwt.decode(token);
     if (claims && typeof claims === 'object') {

@@ -122,11 +122,14 @@ const SERVER_FIELD_ERRORS: Record<string, { field: keyof PostJobErrors; message:
   max_age: { field: 'max_age', message: 'postJob.errAgeRange' },
 };
 
-/** Field errors from a rejected save, for the fields this form shows; empty when none apply. */
-export function serverPostJobErrors(error: unknown): PostJobErrors {
+/**
+ * Field errors from a rejected save, for the fields this form shows; empty when none apply. `prefix` is where the job
+ * sits in a larger body, such as `job.` when an admin posts for an employer.
+ */
+export function serverPostJobErrors(error: unknown, prefix = ''): PostJobErrors {
   const errors: PostJobErrors = {};
   for (const { path } of apiFieldErrors(error)) {
-    const match = SERVER_FIELD_ERRORS[path];
+    const match = path.startsWith(prefix) ? SERVER_FIELD_ERRORS[path.slice(prefix.length)] : undefined;
     if (match) errors[match.field] = match.message;
   }
   return errors;

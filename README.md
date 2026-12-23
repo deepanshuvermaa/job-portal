@@ -45,7 +45,7 @@ npm run dev
 
 ## Rules of the road
 
-- The landing page (`LandingPage.tsx`, `components/landing/**`, `index.html`) is frozen. `node scripts/landing-guard.mjs` proves it is unchanged, pixel for pixel.
+- The public site (landing page, city and work listing pages, public job pages) follows the same UX and copy rules as the app. Its copy is bundled in `features/landing/strings.ts`, so the first screen never waits for a dictionary download. Every number and promise on it must be true: no invented counts, reviews or verification claims.
 - No secrets in the repo. Production refuses to boot without its required secrets, and rejects mock payments and the auth emulator.
 - Design and engineering standards: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/UX_PRINCIPLES.md](docs/UX_PRINCIPLES.md), [docs/CONTRACTS.md](docs/CONTRACTS.md).
 - Legacy SQL scripts are kept for reference only, in [`archive/sql/`](archive/sql/). Never run them.

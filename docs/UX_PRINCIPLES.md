@@ -1,6 +1,6 @@
 # UX principles: blue-collar hiring in Tier 2 and Tier 3 India
 
-**Binding for every screen inside the app.** The landing page is frozen and is not in scope.
+**Binding for every screen, the public pages (landing, listings, job pages) included.**
 
 ## Who we design for
 

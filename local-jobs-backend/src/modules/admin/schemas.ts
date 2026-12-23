@@ -2,7 +2,11 @@ import { z } from 'zod';
 import { JOB_STATUSES, LIMITS, REPORT_STATUSES } from '../../domain/constants';
 import { REJECTION_REASONS } from '../../domain/rejection-reasons';
 import { adminPaginationQuery } from '../../platform/http/pagination';
-import { idParam, optionalText } from '../../platform/http/validate';
+import { blankToNull, idParam, mobileNumber, optionalText, requiredText } from '../../platform/http/validate';
+import { newPassword } from '../auth/schemas';
+import { employerProfileShape } from '../employers/schemas';
+import { createJobBody } from '../jobs/schemas';
+import { ADMIN_ROLES } from './permissions';
 
 export const userParams = z.object({ userId: idParam });
 export const jobParams = z.object({ jobId: idParam });
@@ -50,6 +54,8 @@ const blankToUndefined = (value: unknown) => (typeof value === 'string' && value
 export const searchUsersQuery = adminPaginationQuery.extend({
   q: z.preprocess(blankToUndefined, z.string().trim().min(2, 'Type at least 2 characters to search').max(LIMITS.SEARCH_TERM_MAX).optional()),
   include_deleted: z.enum(['true', 'false']).optional().transform(v => v === 'true'),
+  /** Without it, every kind of account; the console opens on this list, newest first. */
+  role: z.enum(['worker', 'employer', 'admin']).optional(),
 });
 export type SearchUsersQuery = z.infer<typeof searchUsersQuery>;
 
@@ -91,3 +97,34 @@ export type ListJobsQuery = z.infer<typeof listJobsQuery>;
 
 export const listReportsQuery = adminPaginationQuery.extend({ status: z.enum(REPORT_STATUSES).optional() });
 export type ListReportsQuery = z.infer<typeof listReportsQuery>;
+
+/**
+ * Assisted posting: an admin posts a job for an employer who will not fill the form. The employer is found by phone,
+ * or an account is opened for them with these basics. `password` is an optional temporary one they sign in with and
+ * must then replace. `consent` records that the employer agreed to be listed and contacted.
+ */
+export const assistedJobBody = z.object({
+  employer: z.object({
+    phone: mobileNumber,
+    contact_person: requiredText(100),
+    business_name: requiredText(150),
+    email: blankToNull(z.string().trim().toLowerCase().max(255).email('Enter a valid email').nullable()).optional(),
+    business_type: employerProfileShape.business_type,
+    city: requiredText(100),
+    state: optionalText(100),
+    locality: optionalText(100),
+    address: optionalText(300),
+    password: newPassword.optional(),
+  }),
+  job: createJobBody,
+  consent: z.literal(true, { errorMap: () => ({ message: 'Confirm that the employer agreed to this listing' }) }),
+});
+export type AssistedJobInput = z.infer<typeof assistedJobBody>;
+
+/** A temporary password an admin gives a worker or employer, for example over a call. */
+export const temporaryPasswordBody = z.object({ password: newPassword, reason: optionalText(500) });
+export type TemporaryPasswordInput = z.infer<typeof temporaryPasswordBody>;
+
+export const teamRoleBody = z.object({ role: z.enum(ADMIN_ROLES) });
+export const addTeamMemberBody = teamRoleBody.extend({ phone: mobileNumber });
+export type AddTeamMemberInput = z.infer<typeof addTeamMemberBody>;

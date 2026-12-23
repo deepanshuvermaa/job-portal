@@ -3,6 +3,7 @@ import { currentUser } from '../../platform/auth/authenticate';
 import { ok } from '../../platform/http/respond';
 import * as people from './people.service';
 import type { MediaKind, NoteInput, OptionalReasonInput, ReasonInput, RevokeUnlockInput } from './people.schemas';
+import type { TemporaryPasswordInput } from './schemas';
 import type { AdminContext } from './service';
 
 const context = (req: Request<object, unknown, unknown, unknown>): AdminContext => ({
@@ -43,4 +44,12 @@ export async function reinstateUnlock(req: Request<User & { unlockId: string }, 
 
 export async function addNote(req: Request<User, unknown, NoteInput>, res: Response): Promise<void> {
   ok(res, await people.addNote(context(req), req.params.userId, req.body));
+}
+
+export async function setTemporaryPassword(req: Request<User, unknown, TemporaryPasswordInput>, res: Response): Promise<void> {
+  ok(res, await people.setTemporaryPassword(context(req), req.params.userId, req.body));
+}
+
+export async function signOutEverywhere(req: Request<User, unknown, OptionalReasonInput>, res: Response): Promise<void> {
+  ok(res, await people.signOutEverywhere(context(req), req.params.userId, req.body));
 }

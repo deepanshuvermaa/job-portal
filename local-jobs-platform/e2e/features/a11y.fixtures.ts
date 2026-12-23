@@ -55,11 +55,24 @@ const BILLING_STATUS_FREE = { employer_payments: false, worker_payments: false, 
 export const BILLING_STATUS_PAID = { employer_payments: true, worker_payments: false, free_active_job_limit: 10 };
 const REPORT = { id: 'r1', reason: 'fraud', status: 'pending', description: 'Asked for money.', reporter_id: 'w-1', reported_user_id: 'e-9', created_at: ago(DAY) };
 
+/** The /jobs-in-indore city page as GET /api/public/seo/page builds it. */
+const SEO_LISTING = {
+  kind: 'listing', lang: 'en', status: 200, robots: 'index,follow',
+  title: 'Jobs in Indore | LocalJobs', description: 'Open jobs in Indore.', h1: `${JOBS.length} Jobs in Indore`,
+  canonical: 'https://example.com/jobs-in-indore', alternates: { en: 'https://example.com/jobs-in-indore', hi: 'https://example.com/hi/jobs-in-indore' },
+  breadcrumbs: [{ label: 'Home', path: '/' }, { label: 'Jobs in Indore', path: '/jobs-in-indore' }],
+  faq: [{ q: 'How do I apply?', a: 'Open a job and tap Apply. You do not need a CV.' }],
+  clusters: [{ key: 'work', title: 'Jobs in Indore by work', links: [{ label: 'Delivery Jobs in Indore', path: '/delivery-jobs-in-indore', count: JOBS.length }] }],
+  jsonLd: [], filter: { city: 'Indore' }, total: JOBS.length,
+  city: { slug: 'indore', name: 'Indore', name_hi: 'इंदौर', state: 'Madhya Pradesh' },
+};
+
 /** Fixtures keyed by API path. Anything not listed answers an empty list, which every screen renders as its empty state. */
 const FIXTURES: Record<string, unknown> = {
   '/api/auth/me': null, // set per role in answer()
   '/api/public/stats': { jobs: 120, workers: 900, employers: 80 },
   '/api/public/jobs': JOBS,
+  '/api/public/seo/page': SEO_LISTING,
   '/api/workers/jobs/recommended': JOBS,
   '/api/workers/saved-jobs': JOBS.slice(0, 1),
   '/api/jobs/job-1': JOB,
